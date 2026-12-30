@@ -4,13 +4,17 @@ vence e precisa ser renovado periodicamente (certificados ICP-Brasil A1 são
 válidos por um período limitado), e antes disso só dava pra trocar
 entrando no servidor na mão."""
 
+import re
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from erpbrasil.assinatura.certificado import Certificado
 
 from app.config import settings
+
+# Com quantos dias de antecedência as telas começam a avisar da renovação.
+DIAS_AVISO_VENCIMENTO = 30
 
 
 def info_certificado_atual() -> dict:
@@ -29,6 +33,8 @@ def info_certificado_atual() -> dict:
         "emissor": None,
         "valido_ate": None,
         "expirado": None,
+        "dias_restantes": None,
+        "situacao": None,
         "erro_leitura": None,
     }
     try:
@@ -36,8 +42,15 @@ def info_certificado_atual() -> dict:
         info["proprietario"] = certificado.proprietario
         info["cnpj_cpf"] = certificado.cnpj_cpf
         info["emissor"] = certificado.emissor
-        info["valido_ate"] = certificado.fim_validade.astimezone().strftime("%d/%m/%Y")
+        info["valido_ate"] = _data_local(certificado.fim_validade)
         info["expirado"] = certificado.expirado
+        info["dias_restantes"] = max((certificado.fim_validade - datetime.now(timezone.utc)).days, 0)
+        if certificado.expirado:
+            info["situacao"] = "vencido"
+        elif info["dias_restantes"] <= DIAS_AVISO_VENCIMENTO:
+            info["situacao"] = "vencendo"
+        else:
+            info["situacao"] = "ok"
     except Exception:
         info["erro_leitura"] = "Não foi possível ler os detalhes do certificado com a senha salva."
     return info
@@ -69,24 +82,89 @@ def substituir_certificado(conteudo: bytes, senha: str, caminho_env: Path | None
 
     caminho_destino = Path(settings.sefaz_certificado_path)
     caminho_temp = caminho_destino.with_name(caminho_destino.name + ".novo")
-    caminho_temp.write_bytes(conteudo)
-
+    caminho_env = caminho_env or Path(".env")
     try:
-        Certificado(str(caminho_temp), senha).cert_chave()
-    except Exception as exc:
+        caminho_temp.write_bytes(conteudo)
+        _validar_certificado_novo(caminho_temp, senha)
+        env_anterior = caminho_env.read_bytes() if caminho_env.is_file() else None
+        if caminho_destino.is_file():
+            shutil.copy2(caminho_destino, caminho_destino.with_name(caminho_destino.name + ".bak"))
+        # A senha vai pro `.env` antes da troca do arquivo: se um dos dois
+        # falhar, o certificado e a senha antigos continuam valendo juntos.
+        _atualizar_senha_no_env(senha, caminho_env)
+        try:
+            caminho_temp.replace(caminho_destino)
+        except OSError:
+            if env_anterior is not None:
+                caminho_env.write_bytes(env_anterior)
+            raise
+    except OSError as exc:
+        raise ValueError(
+            "O servidor não conseguiu gravar o certificado novo (falta de permissão ou de espaço). "
+            "O certificado anterior foi mantido."
+        ) from exc
+    finally:
         caminho_temp.unlink(missing_ok=True)
+
+    settings.sefaz_certificado_senha = senha
+
+
+def _validar_certificado_novo(caminho: Path, senha: str) -> None:
+    try:
+        certificado = Certificado(str(caminho), senha, raise_expirado=False)
+        certificado.cert_chave()
+    except Exception as exc:
         raise ValueError(
             "Não foi possível abrir o certificado com a senha informada -- confira o arquivo e a senha."
         ) from exc
 
-    if caminho_destino.is_file():
-        caminho_backup = caminho_destino.with_name(caminho_destino.name + ".bak")
-        shutil.copy2(caminho_destino, caminho_backup)
+    if certificado.expirado:
+        raise ValueError(
+            f"Este certificado já venceu em {_data_local(certificado.fim_validade)}. "
+            "Envie o arquivo do certificado renovado."
+        )
 
-    caminho_temp.replace(caminho_destino)
+    # A Sefaz exige que quem assina tenha o mesmo CNPJ base (8 dígitos) do
+    # emitente -- matriz e filial compartilham essa parte.
+    documento = _somente_digitos(certificado.cnpj_cpf)
+    emitente = _somente_digitos(settings.emitente_cnpj)
+    if documento and emitente and documento[:8] != emitente[:8]:
+        raise ValueError(
+            f"Este certificado é de outro CNPJ/CPF ({certificado.proprietario}). "
+            "Envie o certificado da empresa que emite as notas."
+        )
 
-    _atualizar_senha_no_env(senha, caminho_env or Path(".env"))
-    settings.sefaz_certificado_senha = senha
+
+def verificar_vencimento(caminho: str, senha: str) -> None:
+    """Levanta `ValueError` só quando o certificado está comprovadamente
+    vencido. Arquivo ausente ou senha errada ficam pra etapa de assinatura,
+    que já tem mensagens próprias pra esses casos."""
+    try:
+        certificado = Certificado(caminho, senha, raise_expirado=False)
+        expirado = certificado.expirado
+    except Exception:
+        return
+    if expirado:
+        raise ValueError(
+            f"O certificado digital venceu em {_data_local(certificado.fim_validade)}. "
+            "Envie o certificado renovado em Configurações e tente de novo."
+        )
+
+
+def _data_local(momento: datetime) -> str:
+    return momento.astimezone().strftime("%d/%m/%Y")
+
+
+def _somente_digitos(valor: str | None) -> str:
+    return "".join(c for c in (valor or "") if c.isdigit())
+
+
+def _formatar_valor_env(valor: str) -> str:
+    """Senhas com `#`, espaço, aspas etc. precisam de aspas no `.env` -- sem
+    isso a senha é lida cortada quando o servidor reinicia."""
+    if re.fullmatch(r"[A-Za-z0-9_.@%+=:,/-]+", valor):
+        return valor
+    return "'" + valor.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
 def _atualizar_senha_no_env(nova_senha: str, caminho_env: Path) -> None:
@@ -102,8 +180,8 @@ def _atualizar_senha_no_env(nova_senha: str, caminho_env: Path) -> None:
     chave = "SEFAZ_CERTIFICADO_SENHA="
     for indice, linha in enumerate(linhas):
         if linha.startswith(chave):
-            linhas[indice] = f"{chave}{nova_senha}"
+            linhas[indice] = f"{chave}{_formatar_valor_env(nova_senha)}"
             break
     else:
-        linhas.append(f"{chave}{nova_senha}")
+        linhas.append(f"{chave}{_formatar_valor_env(nova_senha)}")
     caminho_env.write_text("\n".join(linhas) + "\n", encoding="utf-8")

@@ -605,7 +605,7 @@ def test_pagina_da_nota_mostra_as_parcelas_geradas(authed_client_com_provider_fa
 
     assert response.status_code == 200
     assert "dinheiro" in response.text
-    assert "10.00" in response.text
+    assert "10,00" in response.text
     assert "Em aberto" in response.text
 
 

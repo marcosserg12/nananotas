@@ -3,20 +3,19 @@ from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
-from app.constants import BANDEIRAS_CARTAO, FORMAS_PAGAMENTO_COM_BANDEIRA
+from app.constants import BANDEIRAS_CARTAO, FORMAS_PAGAMENTO_COM_BANDEIRA, FORMAS_PAGAMENTO_LABELS
 from app.database import get_db
 from app.dinheiro import parse_reais
 from app.models.cliente import Cliente
 from app.models.usuario import Usuario
 from app.models.venda import StatusVenda, Venda, VendaItem
 from app.services import clientes_service, parcelas_service, produtos_service, vendas_service
+from app.templating import templates
 
 router = APIRouter(prefix="/vendas")
-templates = Jinja2Templates(directory="app/templates")
 
 
 @router.get("/nova", response_class=HTMLResponse)
@@ -54,6 +53,8 @@ def _tela_do_orcamento(
     status_code: int = 200,
 ):
     venda = db.get(Venda, venda_id)
+    if venda is None:
+        raise HTTPException(status_code=404, detail="Venda não encontrada")
     produtos = produtos_service.listar_produtos_ativos(db)
     produtos_json = json.dumps(
         [
@@ -66,6 +67,7 @@ def _tela_do_orcamento(
         {
             "request": request,
             "venda": venda,
+            "nota_emitida": vendas_service.tem_nota_emitida(db, venda_id),
             "produtos": produtos,
             "produtos_json": produtos_json,
             "gerador_disponivel": len(produtos_service.listar_candidatos_gerador(db)),
@@ -140,16 +142,18 @@ def adicionar_item(
         raise HTTPException(status_code=400, detail="Produto inválido")
 
     try:
-        quantidade_decimal = Decimal(quantidade)
+        quantidade_decimal = Decimal(quantidade.strip().replace(",", "."))
+        if not quantidade_decimal.is_finite() or quantidade_decimal <= 0:
+            raise InvalidOperation
     except InvalidOperation:
         raise HTTPException(status_code=400, detail="Quantidade inválida")
 
     preco_unitario_decimal = None
     if preco_unitario:
         try:
-            preco_unitario_decimal = Decimal(preco_unitario)
-        except InvalidOperation:
-            raise HTTPException(status_code=400, detail="Preço inválido")
+            preco_unitario_decimal = parse_reais(preco_unitario)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Preço inválido: {exc}")
 
     try:
         vendas_service.adicionar_item(db, venda_id, produto_id_int, quantidade_decimal, preco_unitario_decimal)
@@ -168,7 +172,10 @@ def remover_item(item_id: int, request: Request, db: Session = Depends(get_db), 
     if item is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
     venda_id = item.venda_id
-    vendas_service.remover_item(db, item_id)
+    try:
+        vendas_service.remover_item(db, item_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     venda = db.get(Venda, venda_id)
     return templates.TemplateResponse(
         "vendas/_itens.html",
@@ -178,15 +185,32 @@ def remover_item(item_id: int, request: Request, db: Session = Depends(get_db), 
 
 @router.get("/{venda_id}/pagamento", response_class=HTMLResponse)
 def pagamento_form(venda_id: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(get_current_user)):
-    venda = db.get(Venda, venda_id)
+    return _tela_do_pagamento(request, db.get(Venda, venda_id))
+
+
+def _tela_do_pagamento(
+    request: Request, venda: Venda | None, erro: str | None = None, digitado: dict | None = None, status_code: int = 200
+):
+    if venda is None:
+        raise HTTPException(status_code=404, detail="Venda não encontrada")
     return templates.TemplateResponse(
-        "vendas/pagamento.html", {"request": request, "venda": venda, "bandeiras": BANDEIRAS_CARTAO}
+        "vendas/pagamento.html",
+        {
+            "request": request,
+            "venda": venda,
+            "bandeiras": BANDEIRAS_CARTAO,
+            "formas_pagamento": FORMAS_PAGAMENTO_LABELS,
+            "erro": erro,
+            "digitado": digitado or {},
+        },
+        status_code=status_code,
     )
 
 
 @router.post("/{venda_id}/pagamento")
 def confirmar_pagamento(
     venda_id: int,
+    request: Request,
     forma_pagamento: str = Form(...),
     numero_parcelas: int = Form(1),
     valor_pago: str = Form(...),
@@ -194,14 +218,6 @@ def confirmar_pagamento(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(get_current_user),
 ):
-    try:
-        valor_pago_decimal = Decimal(valor_pago)
-    except InvalidOperation:
-        raise HTTPException(status_code=400, detail="Valor pago inválido")
-
-    if forma_pagamento in FORMAS_PAGAMENTO_COM_BANDEIRA and not bandeira.strip():
-        raise HTTPException(status_code=400, detail="Selecione a bandeira do cartão")
-
     venda = db.get(Venda, venda_id)
     if venda is None:
         raise HTTPException(status_code=400, detail="Venda não encontrada")
@@ -209,10 +225,22 @@ def confirmar_pagamento(
         raise HTTPException(status_code=400, detail="Venda já foi confirmada ou cancelada")
 
     try:
+        if forma_pagamento in FORMAS_PAGAMENTO_COM_BANDEIRA and not bandeira.strip():
+            raise ValueError("Selecione a bandeira do cartão")
+        try:
+            valor_pago_decimal = parse_reais(valor_pago)
+        except ValueError as exc:
+            raise ValueError(f"Valor pago inválido: {exc}") from exc
         parcelas_service.gerar_parcelas(db, venda_id, forma_pagamento, numero_parcelas, bandeira=bandeira or None)
         parcelas_service.confirmar_venda(db, venda_id, valor_pago_decimal)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        digitado = {
+            "forma_pagamento": forma_pagamento,
+            "numero_parcelas": numero_parcelas,
+            "valor_pago": valor_pago,
+            "bandeira": bandeira,
+        }
+        return _tela_do_pagamento(request, venda, erro=str(exc), digitado=digitado, status_code=400)
     return RedirectResponse(url=f"/vendas/{venda_id}/nota", status_code=303)
 
 

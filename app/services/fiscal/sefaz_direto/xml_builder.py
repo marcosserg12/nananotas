@@ -19,18 +19,16 @@ DANFE (`qrcode_builder.gerar_imagem_qrcode_base64`), nunca escreveu
 `qrcode_builder.montar_url_qrcode` (mesma função da Task 7) -- ver essa
 função e `montar_nfce_xml` abaixo.
 
-PENDÊNCIA EM ABERTO -- IBS/CBS (reforma tributária, obrigatório desde
-2026-08-03): a versão instalada da `nfelib` modela os campos de IBS/CBS
-(`Imposto.IBSCBS: Optional[TtribNfe]`, `Total.IBSCBSTot`), mas o XSD marca
-esse grupo inteiro como opcional (sem `required=True`), e não há, neste
-ambiente, o texto da Nota Técnica/MOC vigente da Sefaz para confirmar se a
-obrigatoriedade é aplicada como regra de negócio além do XSD. Esta função
-**não preenche** `Imposto.IBSCBS`/`Total.IBSCBSTot` -- preenchê-los com
-valores fabricados (zerados) seria pior do que omiti-los, porque pareceria
-"correto" sem ter sido calculado a partir de uma classificação tributária
-(`cClassTrib`) real para os produtos da Nana Lanches, que também não foi
-pesquisada. Isso é uma lacuna de conformidade real e rastreada -- ver o
-README (Task 9) e o relatório desta task para o item de acompanhamento.
+PENDÊNCIA COM PRAZO -- IBS/CBS (reforma tributária), conferida em 30/12/2026:
+
+- Simples Nacional (CRT 1) só passa a ser obrigado na NFC-e em 01/03/2027 (Ato
+  Conjunto RFB/CGIBS nº 7/2026, DOU de 13/11/2026).
+- A rejeição 1115 ("Grupo IBSCBS não informado", regra UB12-10) está como
+  "implementação futura para produção" na NT 2025.002-RTC v1.61, sem data. Já o
+  grupo, SE informado, é validado -- por isso não preenchemos com valor chutado.
+- Os campos do Simples vêm da NT 2026.005 (`prod/cAtivSN`, `IBSCBS/gTribSN` no
+  item e no total). A `nfelib` 2.5.2 não tem esses campos, e as alíquotas
+  efetivas do Simples precisam vir do contador.
 """
 
 import random

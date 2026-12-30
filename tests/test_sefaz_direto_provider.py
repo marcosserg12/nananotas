@@ -198,13 +198,13 @@ def test_emitir_com_erro_de_assinatura_retorna_rejeitada_em_vez_de_lancar(db_ses
     assert "senha" in resultado.mensagem_erro.lower() or "certificado" in resultado.mensagem_erro.lower()
 
 
-def test_emitir_com_erro_de_rede_retorna_rejeitada_em_vez_de_lancar(db_session):
+def test_emitir_sem_conexao_retorna_rejeitada_em_vez_de_lancar(db_session):
     venda = _venda_com_item(db_session)
     provider = SefazDiretoProvider(certificado_path="tests/fixtures/certificado_teste.pfx", certificado_senha="senha-teste")
 
     with patch("app.services.fiscal.sefaz_direto.provider.assinatura.assinar_xml", return_value="<xml-assinado/>"), \
          patch("app.services.fiscal.sefaz_direto.provider.webservice_client.autorizar") as autorizar_mock:
-        autorizar_mock.return_value = {"status": "erro", "mensagem": "Falha de conexão com a Sefaz: timeout"}
+        autorizar_mock.return_value = {"status": "nao_enviado", "mensagem": "Falha de conexão com a Sefaz: recusada"}
         resultado = provider.emitir(venda)
 
     assert resultado.status == "rejeitada"
@@ -390,11 +390,11 @@ def test_consultar_com_erro_ou_nao_encontrado_retorna_rejeitada_nunca_processand
     assert resultado.mensagem_erro
 
 
-def test_consultar_com_ambiente_invalido_levantando_keyerror_no_webservice_retorna_rejeitada(db_session):
+def test_consultar_com_ambiente_invalido_levantando_keyerror_no_webservice_nao_muda_a_situacao_da_nota(db_session):
     """Mesmo caso do `emitir` acima, para `consultar`: `webservice_client.
     consultar_protocolo` também faz `ENDPOINTS[ambiente][...]` sem validar
     `ambiente`, e antes da correção esse `KeyError` vazava cru para fora de
-    `consultar` em vez de virar um `ResultadoFiscal` rejeitada."""
+    `consultar` em vez de virar um `ResultadoFiscal`."""
     venda = _venda_com_item(db_session)
     nota = _nota_autorizada(db_session, venda)
     provider = SefazDiretoProvider(certificado_path="x", certificado_senha="y")
@@ -405,7 +405,7 @@ def test_consultar_com_ambiente_invalido_levantando_keyerror_no_webservice_retor
     ):
         resultado = provider.consultar(nota.referencia)
 
-    assert resultado.status == "rejeitada"
+    assert resultado.status == "autorizada"
     assert resultado.status != "processando"
     assert resultado.mensagem_erro
 

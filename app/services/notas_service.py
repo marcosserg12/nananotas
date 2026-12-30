@@ -1,5 +1,6 @@
 from datetime import date, datetime, time
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.cliente import Cliente
@@ -60,6 +61,10 @@ def emitir_nota(db: Session, venda_id: int, provider: FiscalProvider) -> NotaFis
     # nesta rota. Só bloqueamos quando já existe uma chave de acesso de
     # verdade -- uma nota "processando" (sem chave ainda) continua podendo
     # ser retentada, é o caminho legítimo já coberto pelos testes existentes.
+    if nota is not None and nota.chave_acesso and nota.status == StatusNota.PROCESSANDO:
+        raise ValueError(
+            'Esta nota já foi enviada e falta a resposta da Sefaz. Aperte "Conferir na Sefaz" antes de emitir de novo.'
+        )
     if nota is not None and nota.chave_acesso:
         raise ValueError(
             "Esta venda já tem uma nota fiscal com chave de acesso -- emitir de novo criaria uma "
@@ -67,11 +72,28 @@ def emitir_nota(db: Session, venda_id: int, provider: FiscalProvider) -> NotaFis
             "existente antes de tentar de novo."
         )
 
+    # A linha precisa existir antes do envio: é nela que o provider guarda a
+    # chave (ver `SefazDiretoProvider._registrar_envio`).
+    if nota is None:
+        nota = NotaFiscal(
+            venda_id=venda_id,
+            referencia=f"nfce-venda-{venda_id}",
+            status=StatusNota.REJEITADA,
+            mensagem_erro="A emissão não foi concluída. Pode tentar de novo.",
+        )
+        db.add(nota)
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise ValueError("A nota desta venda já está sendo emitida. Espere um pouco e atualize a tela.") from exc
+
     resultado = provider.emitir(venda)
 
-    if nota is None:
-        nota = NotaFiscal(venda_id=venda_id, referencia=resultado.referencia)
-        db.add(nota)
+    # O provider gravou a chave por outra sessão: encerra a transação desta
+    # pra enxergar o que está no banco antes de aplicar o resultado.
+    db.commit()
+    db.refresh(nota)
 
     # Rotula a nota com o provedor que de fato a emitiu -- sem isso, toda
     # nota fica marcada com o default do model ("focus_nfe"), mesmo quando
@@ -128,7 +150,7 @@ def enviar_email_nota(db: Session, venda_id: int) -> NotaFiscal:
     silenciosamente ignorado pelo chamador quando falha) quanto pelo botão
     manual de reenvio (onde a falha deve aparecer pro usuário)."""
     nota = db.query(NotaFiscal).filter(NotaFiscal.venda_id == venda_id).first()
-    if nota is None or not nota.chave_acesso:
+    if nota is None or not nota.chave_acesso or nota.status == StatusNota.PROCESSANDO:
         raise ValueError("Nota fiscal ainda não autorizada -- não é possível enviar por e-mail")
 
     email_service.enviar_nota_por_email(nota.venda, nota)
@@ -180,6 +202,8 @@ def _aplicar_resultado(nota: NotaFiscal, resultado) -> None:
     # "nunca deixar silenciosamente como pendente" (ver constraint global do
     # plano): o status precisa refletir a última tentativa, mesmo quando ela
     # falhou.
+    if resultado.pode_emitir_de_novo and not nota.protocolo:
+        nota.chave_acesso = nota.numero = nota.serie = None
     nota.numero = resultado.numero or nota.numero
     nota.serie = resultado.serie or nota.serie
     nota.chave_acesso = resultado.chave_acesso or nota.chave_acesso

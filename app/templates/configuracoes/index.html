@@ -1,58 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Configurações - Nana Lanches{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-4">Configurações</h1>
+{% import "_ui.html" as ui %}
+<div class="topo"><h1>Configurações</h1></div>
 
+{% if erro %}
+<p class="aviso aviso-erro" role="alert">{{ erro }}</p>
+{% endif %}
 {% if request.query_params.get("sucesso") %}
-<p class="bg-emerald-700 text-white px-4 py-3 rounded mb-4">Certificado atualizado com sucesso.</p>
+<p class="aviso aviso-ok" role="status">Certificado atualizado com sucesso. Já está valendo, não precisa reiniciar nada.</p>
 {% endif %}
 
-<div class="bg-white p-6 rounded shadow max-w-lg">
-    <h2 class="font-semibold mb-2">Certificado digital (A1)</h2>
-    <p class="text-sm text-slate-600 mb-4">
-        É o certificado usado pra assinar e emitir as notas fiscais na Sefaz. Precisa ser trocado
-        quando o certificado atual vencer.
-    </p>
-
-    {% if certificado.existe %}
-    <div class="text-sm mb-4 border rounded p-3 space-y-1 {% if certificado.expirado %}border-red-300 bg-red-50 text-brand-900{% else %}text-slate-600{% endif %}">
-        {% if certificado.proprietario %}
-        <p><span class="font-medium">Titular:</span> {{ certificado.proprietario }}</p>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+<section class="cartao">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2>Certificado atual</h2>
+        {% if certificado.situacao %}
+        <span class="selo selo-{{ {"ok": "ok", "vencendo": "alerta", "vencido": "erro"}[certificado.situacao] }}">{{ {"ok": "Em dia", "vencendo": "Vence em breve", "vencido": "Vencido"}[certificado.situacao] }}</span>
         {% endif %}
-        {% if certificado.cnpj_cpf %}
-        <p><span class="font-medium">CNPJ/CPF:</span> {{ certificado.cnpj_cpf }}</p>
-        {% endif %}
-        {% if certificado.emissor %}
-        <p><span class="font-medium">Emitido por:</span> {{ certificado.emissor }}</p>
-        {% endif %}
-        {% if certificado.valido_ate %}
-        <p>
-            <span class="font-medium">Válido até:</span> {{ certificado.valido_ate }}
-            {% if certificado.expirado %}
-            <span class="text-red-600 font-bold">(EXPIRADO)</span>
-            {% endif %}
-        </p>
-        {% endif %}
-        {% if certificado.erro_leitura %}
-        <p class="text-red-600">{{ certificado.erro_leitura }}</p>
-        {% endif %}
-        <p class="text-xs {% if certificado.expirado %}text-brand-900{% else %}text-slate-400{% endif %}">Arquivo: {{ certificado.tamanho_kb }} KB, atualizado em {{ certificado.modificado_em }}.</p>
-        <a href="/configuracoes/certificado/baixar" class="inline-block text-sm font-medium text-brand-600 underline mt-1">Baixar arquivo do certificado (.pfx)</a>
     </div>
+    {% if certificado.existe %}
+    {% if certificado.erro_leitura %}
+    <p class="aviso aviso-erro">{{ certificado.erro_leitura }}</p>
     {% else %}
-    <p class="text-sm text-red-600 mb-4">Nenhum certificado configurado ainda.</p>
+    <p class="text-slate-600">{{ "Venceu em" if certificado.expirado else "Válido até" }}</p>
+    <p class="text-3xl font-bold">{{ certificado.valido_ate }}</p>
+    {% if not certificado.expirado %}<p class="mb-3">{{ certificado.dias_restantes }} dia{{ "" if certificado.dias_restantes == 1 else "s" }} restante{{ "" if certificado.dias_restantes == 1 else "s" }}</p>{% endif %}
+    <dl class="space-y-2 mt-3">
+        <div><dt class="text-slate-600">Titular</dt><dd class="font-semibold" style="overflow-wrap: anywhere;">{{ certificado.proprietario }}</dd></div>
+        <div><dt class="text-slate-600">Emitido por</dt><dd>{{ certificado.emissor }}</dd></div>
+    </dl>
     {% endif %}
+    <p class="text-slate-600 mt-3 mb-3">Arquivo enviado em {{ certificado.modificado_em }}.</p>
+    <a href="/configuracoes/certificado/baixar" class="btn btn-claro">Baixar cópia do arquivo</a>
+    {% else %}
+    <p>Nenhum certificado configurado ainda.</p>
+    {% endif %}
+</section>
 
+<section class="cartao">
+    <h2 class="mb-2">Trocar certificado</h2>
+    <p class="text-slate-600 mb-4">Envie o arquivo novo (.pfx ou .p12) e a senha dele. O sistema confere tudo antes de trocar: se algo estiver errado, o atual continua como está.</p>
     <form method="post" action="/configuracoes/certificado" enctype="multipart/form-data" class="space-y-4">
         <div>
-            <label for="arquivo" class="block text-sm font-medium mb-1">Arquivo do certificado (.pfx)</label>
+            <label for="arquivo">Arquivo do certificado (.pfx)</label>
             <input type="file" id="arquivo" name="arquivo" accept=".pfx,.p12" required class="w-full border rounded px-3 py-2">
         </div>
         <div>
-            <label for="senha" class="block text-sm font-medium mb-1">Senha do certificado</label>
-            <input type="password" id="senha" name="senha" required class="w-full border rounded px-3 py-2">
+            <label for="senha">Senha do certificado</label>
+            <input type="password" id="senha" name="senha" required autocomplete="off" class="w-full border rounded px-3 py-2">
+            <label class="flex items-center gap-3 mt-2 cursor-pointer" style="display: flex; font-weight: 400;">
+                <input type="checkbox" class="w-6 h-6 accent-red-700" onchange="document.getElementById('senha').type = this.checked ? 'text' : 'password'">
+                Mostrar a senha
+            </label>
         </div>
-        <button type="submit" class="w-full bg-brand-500 text-white py-3 rounded font-bold text-lg">Salvar certificado</button>
+        <button type="submit" class="btn btn-primario btn-g w-full">Salvar certificado</button>
     </form>
+</section>
 </div>
 {% endblock %}

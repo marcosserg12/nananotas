@@ -16,6 +16,13 @@ class ResultadoFiscal:
     url_xml: str | None = None
     mensagem_erro: str | None = None
     protocolo_cancelamento: str | None = None
+    # A nota com certeza não existe na Sefaz: a chave guardada antes do envio
+    # pode ser descartada e a venda pode ser emitida de novo.
+    pode_emitir_de_novo: bool = False
+
+
+class EmissaoEmAndamento(ValueError):
+    """Já existe um envio desta venda em andamento ou esperando confirmação."""
 
 
 class FiscalProvider(ABC):

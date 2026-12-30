@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Conferir vendas - Nana Lanches{% endblock %}
+{% block botao_flutuante %}{% endblock %}
+{% block content %}
+{% import "_ui.html" as ui %}
+<div class="topo">
+    <div>
+        <h1>Conferir antes de emitir</h1>
+        <p>Veja se os produtos são os que você vendeu. Se não forem, troque ou mude na mão.</p>
+    </div>
+    <a href="/vendas/maquininha" class="btn btn-claro">Lançar mais valores</a>
+</div>
+
+{{ ui.aviso_certificado(certificado) }}
+{% if erro %}
+<p class="aviso aviso-erro" role="alert">{{ "Não deu para achar outra combinação para esse valor. Use “Mudar na mão”." if erro == "trocar" else "Não foi possível apagar essa venda." }}</p>
+{% endif %}
+
+{% if not vendas %}
+<div class="cartao">
+    <p class="mb-4">Nenhuma venda esperando conferência.</p>
+    <div class="acoes">
+        <a href="/vendas/maquininha" class="btn btn-primario btn-g">Lançar valores</a>
+        <a href="/vendas/notas" class="btn btn-claro btn-g">Ver notas emitidas</a>
+    </div>
+</div>
+{% else %}
+<ol class="space-y-3 mb-5" id="lista_vendas">
+    {% for venda in vendas %}
+    <li class="cartao" id="venda-{{ venda.id }}" data-venda="{{ venda.id }}">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
+            <p class="text-2xl font-bold num">R$ {{ (venda.valor_pago or venda.valor_total)|reais }}</p>
+            <p class="text-slate-600">{{ descrever_pagamento(venda.forma_pagamento, venda.bandeira) }}</p>
+        </div>
+        {% if not confere(venda) %}
+        <p class="aviso aviso-erro">Os produtos somam R$ {{ venda.valor_total|reais }}, diferente do comprovante. Acerte antes de emitir.</p>
+        {% endif %}
+        <ul class="mb-3">
+            {% for item in venda.itens %}
+            <li class="flex justify-between gap-3 py-1 border-t">
+                <span>{{ formatar_quantidade(item.quantidade) }} × {{ item.produto.nome }}</span>
+                <span class="num">R$ {{ (item.quantidade * item.preco_unitario)|reais }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="acoes" data-acoes>
+            <form method="post" action="/vendas/maquininha/{{ venda.id }}/trocar"><button class="btn btn-claro">Trocar produtos</button></form>
+            <a href="/vendas/{{ venda.id }}" class="btn btn-claro">Mudar na mão</a>
+            <form method="post" action="/vendas/maquininha/{{ venda.id }}/excluir" data-confirm-mensagem="Apagar esta venda de R$ {{ (venda.valor_pago or venda.valor_total)|reais }}?"><button class="btn btn-perigo">Apagar</button></form>
+        </div>
+        <p data-resultado hidden></p>
+    </li>
+    {% endfor %}
+</ol>
+
+<div class="cartao" style="position: sticky; bottom: .75rem; box-shadow: 0 -6px 24px -10px rgba(24,21,19,.35);">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p>{{ vendas|length }} venda{{ "s" if vendas|length > 1 else "" }}</p>
+            <p class="text-3xl font-bold num" style="text-align: left;">R$ {{ total|reais }}</p>
+        </div>
+        <form id="form_emitir" data-confirm-mensagem="Emitir {{ vendas|length }} nota{{ "s" if vendas|length > 1 else "" }}, no total de R$ {{ total|reais }}? Confirme que os produtos são os que você vendeu. As notas vão para a Sefaz.">
+            <button type="submit" class="btn btn-ok btn-g" {% if not tudo_confere or not certificado.existe or certificado.erro_leitura or certificado.expirado %}disabled style="opacity: .5; cursor: not-allowed;"{% endif %}>Está certo, emitir as notas</button>
+        </form>
+    </div>
+    <p id="andamento" class="mt-3 font-bold" role="status" hidden></p>
+    <div id="fim" class="acoes mt-3" hidden>
+        <a href="/vendas/notas" class="btn btn-primario">Ver e imprimir as notas</a>
+        <a href="/" class="btn btn-claro">Voltar ao início</a>
+    </div>
+</div>
+
+<script>
+(function () {
+    // Chegou na conferência: os valores já estão salvos no sistema.
+    try { localStorage.removeItem("maquininha-rascunho"); } catch (e) {}
+
+    var form = document.getElementById("form_emitir");
+    var andamento = document.getElementById("andamento");
+    var emitindo = false;
+
+    window.addEventListener("beforeunload", function (evento) { if (emitindo) { evento.preventDefault(); evento.returnValue = ""; } });
+
+    // Uma nota de cada vez, na ordem, e para no primeiro problema: se a Sefaz
+    // estiver fora do ar, não adianta insistir com as outras.
+    async function emitirTodas() {
+        emitindo = true;
+        form.hidden = true;
+        andamento.hidden = false;
+        var itens = Array.from(document.querySelectorAll("[data-venda]"));
+        document.querySelectorAll("[data-acoes]").forEach(function (e) { e.hidden = true; e.style.display = "none"; });
+        var prontas = 0, falhou = false;
+        for (var item of itens) {
+            andamento.textContent = "Emitindo " + (prontas + 1) + " de " + itens.length + ". Não feche esta tela.";
+            var resultado = item.querySelector("[data-resultado]"), dados = {}, ok = false;
+            try {
+                var resposta = await fetch("/vendas/maquininha/" + item.dataset.venda + "/emitir", { method: "POST" });
+                ok = resposta.ok && !resposta.redirected;
+                dados = await resposta.json();
+            } catch (e) { ok = false; }
+            resultado.hidden = false;
+            resultado.className = "selo selo-" + (ok ? "ok" : "erro");
+            resultado.style.whiteSpace = "normal";
+            if (!ok) {
+                resultado.textContent = dados.erro || "Sem resposta do sistema. Veja em Notas Fiscais se esta nota saiu.";
+                falhou = true;
+                break;
+            }
+            resultado.textContent = "Nota " + (dados.numero || "") + " emitida";
+            prontas++;
+        }
+        emitindo = false;
+        andamento.textContent = falhou
+            ? prontas + " de " + itens.length + " notas emitidas. Parou por causa do problema em vermelho acima. As outras continuam guardadas."
+            : (prontas === 1 ? "Pronto! A nota foi emitida." : "Pronto! As " + prontas + " notas foram emitidas.");
+        document.getElementById("fim").hidden = false;
+    }
+
+    form.addEventListener("submit", function (evento) {
+        if (form.dataset.confirmado !== "1") return; // o modal de base.html pergunta primeiro
+        evento.preventDefault();
+        if (!emitindo) emitirTodas();
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

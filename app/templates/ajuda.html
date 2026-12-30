@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Ajuda - Nana Lanches{% endblock %}
+{% block content %}
+<style>
+    .tutorial { max-width: 46rem; }
+    .tutorial section { scroll-margin-top: 5rem; margin-bottom: 1.4rem; }
+    .tutorial ol { counter-reset: passo; margin: 1rem 0; }
+    .tutorial ol > li { counter-increment: passo; position: relative; padding: .1rem 0 1.1rem 3rem; font-size: 1.08rem; line-height: 1.55; }
+    .tutorial ol > li::before {
+        content: counter(passo); position: absolute; left: 0; top: 0; width: 2.1rem; height: 2.1rem; display: grid; place-items: center;
+        border-radius: 999px; background: #C8102E; color: #FFFFFF; font-weight: 800;
+    }
+    .tutorial ol > li:last-child { padding-bottom: 0; }
+    .tutorial .selo { font-size: 1em; }
+    @media print { .tutorial section { break-inside: avoid; } .tutorial ol > li::before { background: #FFFFFF; color: #181513; border: 2px solid #181513; } }
+</style>
+<div class="topo">
+    <div>
+        <h1>Como usar o sistema</h1>
+        <p>Escolha o que você quer fazer.</p>
+    </div>
+    <button type="button" class="btn btn-claro nao-imprimir" onclick="window.print()">Imprimir este guia</button>
+</div>
+
+<nav class="atalhos nao-imprimir" aria-label="Assuntos">
+    <a class="atalho" href="#maquininha"><strong>Lançar a maquininha</strong></a>
+    <a class="atalho" href="#venda"><strong>Fazer uma venda só</strong></a>
+    <a class="atalho" href="#imprimir"><strong>Imprimir ou cancelar nota</strong></a>
+    <a class="atalho" href="#erro"><strong>A nota deu erro</strong></a>
+    <a class="atalho" href="#produtos"><strong>Mudar preço de produto</strong></a>
+    <a class="atalho" href="#certificado"><strong>Trocar o certificado</strong></a>
+</nav>
+
+<div class="tutorial">
+<section class="cartao" id="maquininha">
+    <h2>Lançar as vendas da maquininha</h2>
+    <p class="mt-2">Use quando você tem vários comprovantes. Se tiver mais de uma máquina, faça uma de cada vez: fica mais fácil conferir o total.</p>
+    <ol>
+        <li>No menu, aperte <strong>Maquininha</strong>.</li>
+        <li>Escolha como o cliente pagou, por exemplo <strong>Cartão de Crédito</strong>, e depois o cartão, por exemplo <strong>Mastercard</strong>.</li>
+        <li>Digite o valor do primeiro comprovante e aperte <strong>Enter</strong>. Continue digitando os outros valores Mastercard, um por um.</li>
+        <li>Quando acabarem os Mastercard, escolha <strong>Visa</strong> e digite os valores Visa. Faça igual com os outros.</li>
+        <li>Veja o total na tela. Ele tem que ser <strong>igual ao total da maquininha</strong>. Digitou errado? Aperte <strong>Apagar</strong> ao lado do valor.</li>
+        <li>Deixe marcado <strong>Refeição, no valor cheio</strong>. Se quiser detalhar, escolha <strong>Produtos separados</strong> e deixe marcado só o que vendeu. Aperte <strong>Continuar para conferir</strong>.</li>
+        <li>Confira cada venda. Se algo não estiver certo, aperte <strong>Trocar produtos</strong> ou <strong>Mudar na mão</strong>.</li>
+        <li>Tudo certo? Aperte <strong>Está certo, emitir as notas</strong> e espere aparecer <strong>Pronto!</strong></li>
+    </ol>
+    <a href="/vendas/maquininha" class="btn btn-primario nao-imprimir">Abrir a maquininha</a>
+</section>
+
+<section class="cartao" id="venda">
+    <h2>Fazer uma venda só</h2>
+    <ol>
+        <li>Aperte <strong>Nova Venda</strong>.</li>
+        <li>Se o cliente não pediu nota no nome dele, não mexa em nada e aperte <strong>Iniciar venda</strong>.</li>
+        <li>Adicione os produtos. Ou digite o valor total em <strong>Montar pelo valor</strong> e confira o que o sistema sugeriu.</li>
+        <li>Aperte <strong>Ir para pagamento</strong>, escolha como o cliente pagou e aperte <strong>Confirmar venda</strong>.</li>
+        <li>Aperte <strong>Gerar Cupom Fiscal</strong>. O cupom abre sozinho para imprimir.</li>
+    </ol>
+</section>
+
+<section class="cartao" id="imprimir">
+    <h2>Imprimir ou cancelar uma nota</h2>
+    <ol>
+        <li>No menu, aperte <strong>Notas Fiscais</strong>.</li>
+        <li>Para imprimir, aperte <strong>Imprimir</strong> na linha da nota.</li>
+        <li>Para cancelar, aperte o número do orçamento, depois <strong>Cancelar esta nota fiscal</strong>. Faça isso logo: a Sefaz só aceita por pouco tempo depois da emissão.</li>
+    </ol>
+</section>
+
+<section class="cartao" id="erro">
+    <h2>A nota deu erro</h2>
+    <ol>
+        <li>Leia o aviso em vermelho. Ele diz o que aconteceu.</li>
+        <li>Se falar em <strong>certificado</strong>, veja abaixo como trocar.</li>
+        <li>Se falar em <strong>comunicação</strong>, a internet ou a Sefaz falhou. Espere um pouco e tente de novo.</li>
+        <li>Se aparecer <span class="selo selo-alerta">Conferir</span>, a Sefaz não respondeu e a nota pode ter saído. Espere um minuto, abra <strong>Notas Fiscais</strong> e aperte <strong>Conferir na Sefaz</strong>. O sistema diz se ela saiu ou se pode emitir de novo. Nunca sai nota repetida.</li>
+        <li>A venda não se perde. Ela fica em <strong>Orçamentos</strong> com a etiqueta <span class="selo selo-alerta">Pago, falta a nota</span>.</li>
+    </ol>
+</section>
+
+<section class="cartao" id="produtos">
+    <h2>Mudar o preço de um produto</h2>
+    <ol>
+        <li>No menu, aperte <strong>Produtos</strong>.</li>
+        <li>Para mudar os preços que o sistema usa nas sugestões, aperte <strong>Gerador de valor</strong> e acerte o mínimo e o máximo.</li>
+        <li>Aperte <strong>Salvar configuração</strong>.</li>
+    </ol>
+</section>
+
+<section class="cartao" id="certificado">
+    <h2>Trocar o certificado digital</h2>
+    <p class="mt-2">O certificado vale por um tempo. O sistema avisa na tela de início 30 dias antes de vencer.</p>
+    <ol>
+        <li>Renove com a empresa do certificado. Ela entrega um arquivo que termina em <strong>.pfx</strong> ou <strong>.p12</strong> e uma senha.</li>
+        <li>No menu, aperte <strong>Configurações</strong>.</li>
+        <li>Em <strong>Trocar certificado</strong>, escolha o arquivo novo e digite a senha.</li>
+        <li>Aperte <strong>Salvar certificado</strong>. Quando aparecer <span class="selo selo-ok">Em dia</span>, já pode emitir notas.</li>
+    </ol>
+</section>
+</div>
+{% endblock %}

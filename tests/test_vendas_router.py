@@ -163,7 +163,7 @@ def test_adicionar_e_remover_item_na_venda(authed_client, db_session):
     )
     assert resposta_add.status_code == 200
     assert "Lanche" in resposta_add.text
-    assert "20.00" in resposta_add.text
+    assert "20,00" in resposta_add.text
 
     detalhe = authed_client.get(f"/vendas/{venda.id}")
     assert detalhe.status_code == 200
@@ -208,7 +208,7 @@ def test_adicionar_item_mostra_quantidade_sem_zeros_decimais(authed_client, db_s
 
     resposta = authed_client.post(f"/vendas/{venda.id}/itens", data={"produto_id": produto.id, "quantidade": "3"})
 
-    assert "3.00" not in resposta.text
+    assert "3,00" not in resposta.text
     assert '>3<' in resposta.text
 
 
@@ -228,8 +228,8 @@ def test_adicionar_item_com_preco_informado_sobrescreve_preco_de_cadastro(authed
     )
 
     assert resposta.status_code == 200
-    assert "16.00" in resposta.text
-    assert "20.00" not in resposta.text
+    assert "16,00" in resposta.text
+    assert "20,00" not in resposta.text
 
 
 def test_adicionar_item_com_preco_invalido_nao_quebra(authed_client, db_session):

@@ -142,8 +142,8 @@ def test_tela_lista_os_produtos_ativos_com_os_valores_salvos(authed_client, db_s
     assert "Refeições diversas" in pagina.text
     assert "Produto desligado" not in pagina.text
     assert f'name="chance_{a.id}" value="65"' in pagina.text
-    assert f'name="min_{a.id}" value="30.00"' in pagina.text
-    assert f'name="max_{a.id}" value="45.00"' in pagina.text
+    assert f'name="min_{a.id}" value="30,00"' in pagina.text
+    assert f'name="max_{a.id}" value="45,00"' in pagina.text
 
 
 def test_salvar_pela_tela_aceita_virgula_e_em_branco(authed_client, db_session):
@@ -223,5 +223,5 @@ def test_lista_de_produtos_tem_link_pro_gerador_e_mostra_a_faixa_de_cada_um(auth
 
     assert 'href="/produtos/gerador"' in pagina.text
     assert 'data-label="Gerador"' in pagina.text
-    assert "65%" in pagina.text and "30.00 a 45.00" in pagina.text
+    assert "65%" in pagina.text and "30,00 a 45,00" in pagina.text
     assert "sem faixa de preço" in pagina.text

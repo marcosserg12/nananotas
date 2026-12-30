@@ -1,66 +1,116 @@
 {% extends "base.html" %}
-{% block title %}Painel - Nana Lanches{% endblock %}
+{% block title %}Início - Nana Lanches{% endblock %}
 {% block content %}
-<div class="flex flex-wrap justify-between items-end gap-3 mb-6">
+{% import "_ui.html" as ui %}
+<div class="topo">
     <div>
-        <h1 class="text-4xl mb-1">Bem-vindo, {{ usuario.username }}</h1>
-        <p class="text-slate-500">Aqui está o resumo do movimento de hoje.</p>
+        <h1>Bem-vindo, {{ usuario.username }}</h1>
+        <p>Resumo do movimento de hoje.</p>
     </div>
-    <a href="/vendas/nova" class="inline-flex items-center gap-2 bg-brand-500 text-white px-5 py-2.5 rounded font-medium">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v8M8 12h8"/></svg>
-        Nova Venda
+</div>
+
+{{ ui.aviso_certificado(certificado) }}
+{% if notas_para_conferir %}
+<div class="aviso aviso-alerta" role="status">
+    <div>
+        <strong>{{ notas_para_conferir }} nota{{ "s" if notas_para_conferir > 1 else "" }} sem resposta da Sefaz.</strong>
+        Aperte “Conferir na Sefaz” para saber se saiu.
+    </div>
+    <a href="/vendas/notas" class="btn btn-claro">Ver notas</a>
+</div>
+{% endif %}
+{% if vendas_sem_nota %}
+<div class="aviso aviso-alerta" role="status">
+    <div>
+        <strong>{{ vendas_sem_nota }} venda{{ "s pagas" if vendas_sem_nota > 1 else " paga" }} ainda sem nota fiscal.</strong>
+        Abra a lista para emitir.
+    </div>
+    <a href="/vendas/orcamentos" class="btn btn-claro">Ver vendas</a>
+</div>
+{% endif %}
+
+{% if vendas_para_conferir %}
+<div class="aviso aviso-alerta" role="status">
+    <div>
+        <strong>{{ vendas_para_conferir }} venda{{ "s" if vendas_para_conferir > 1 else "" }} da maquininha esperando você conferir.</strong>
+        As notas ainda não foram emitidas.
+    </div>
+    <a href="/vendas/maquininha/conferir" class="btn btn-claro">Conferir agora</a>
+</div>
+{% endif %}
+
+<nav class="atalhos" aria-label="Atalhos">
+    <a href="/vendas/maquininha" class="atalho atalho-principal">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6h6v4H9zM9 14h.01M12 14h.01M15 14h.01M9 17.5h.01M12 17.5h.01M15 17.5h.01"/></svg>
+        <strong>Vendas da maquininha</strong>
+        <span>Lançar vários valores de uma vez</span>
     </a>
-</div>
+    <a href="/vendas/nova" class="atalho">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8102E" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v8M8 12h8"/></svg>
+        <strong>Uma venda só</strong>
+        <span>Nota para um cliente</span>
+    </a>
+    <a href="/vendas/notas" class="atalho">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8102E" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg>
+        <strong>Notas emitidas</strong>
+        <span>Ver, imprimir ou cancelar</span>
+    </a>
+    <a href="/ajuda" class="atalho">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8102E" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4M12 17.3h.01"/></svg>
+        <strong>Como usar</strong>
+        <span>Passo a passo do sistema</span>
+    </a>
+</nav>
 
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="bg-white rounded shadow p-5 border-t-4 border-brand-500">
-        <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Vendas hoje</p>
-        <p class="text-4xl font-semibold">{{ vendas|length }}</p>
+<dl class="cartao grid grid-cols-1 sm:grid-cols-3 gap-5 mb-5">
+    <div>
+        <dt class="text-slate-600">Faturamento hoje</dt>
+        <dd class="text-3xl font-bold num" style="text-align: left;">R$ {{ total|reais }}</dd>
     </div>
-    <div class="bg-white rounded shadow p-5 border-t-4 border-slate-800">
-        <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Faturamento hoje</p>
-        <p class="text-4xl font-semibold">R$ {{ "%.2f"|format(total) }}</p>
+    <div>
+        <dt class="text-slate-600">Vendas hoje</dt>
+        <dd class="text-3xl font-bold">{{ vendas|length }}</dd>
     </div>
-    <div class="bg-white rounded shadow p-5 border-t-4 border-brand-700">
-        <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Ticket médio</p>
-        <p class="text-4xl font-semibold">R$ {{ "%.2f"|format(total / vendas|length) if vendas else "0.00" }}</p>
+    <div>
+        <dt class="text-slate-600">Valor médio por venda</dt>
+        <dd class="text-3xl font-bold num" style="text-align: left;">R$ {{ (total / vendas|length if vendas else 0)|reais }}</dd>
     </div>
-</div>
+</dl>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-    <div class="bg-white rounded shadow p-5">
-        <h2 class="text-lg font-semibold mb-3">Vendas da semana</h2>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+    <div class="cartao min-w-0">
+        <h2 class="mb-3">Vendas da semana</h2>
         <div style="height: 260px;"><canvas id="grafico-semana"></canvas></div>
     </div>
-    <div class="bg-white rounded shadow p-5">
-        <h2 class="text-lg font-semibold mb-3">Vendas dos últimos meses</h2>
+    <div class="cartao min-w-0">
+        <h2 class="mb-3">Vendas dos últimos meses</h2>
         <div style="height: 260px;"><canvas id="grafico-meses"></canvas></div>
     </div>
 </div>
 
-<h2 class="text-lg font-semibold mb-2">Vendas de hoje</h2>
-<div class="bg-white rounded shadow overflow-hidden tabela-scroll">
+<h2 class="mb-2">Vendas de hoje</h2>
+<div class="cartao overflow-hidden tabela-scroll">
 <table class="w-full">
     <thead class="bg-slate-100 text-left">
         <tr>
-            <th class="p-2">Orçamento</th>
-            <th class="p-2">Cliente</th>
-            <th class="p-2">Hora</th>
-            <th class="p-2">Total</th>
+            <th>Orçamento</th>
+            <th>Cliente</th>
+            <th>Hora</th>
+            <th class="num">Total</th>
         </tr>
     </thead>
     <tbody>
         {% for venda in vendas %}
         <tr class="border-t">
-            <td class="p-2" data-label="Orçamento"><a class="underline" href="/vendas/{{ venda.id }}">{{ venda.numero_orcamento }}</a></td>
-            <td class="p-2" data-label="Cliente">{{ venda.cliente.nome }}</td>
-            <td class="p-2" data-label="Hora">{{ venda.hora_local }}</td>
-            <td class="p-2" data-label="Total">R$ {{ "%.2f"|format(venda.valor_total) }}</td>
+            <td data-label="Orçamento"><a class="underline" href="/vendas/{{ venda.id }}">{{ venda.numero_orcamento }}</a></td>
+            <td data-label="Cliente">{{ venda.cliente.nome }}</td>
+            <td data-label="Hora">{{ venda.hora_local }}</td>
+            <td class="num" data-label="Total">R$ {{ venda.valor_total|reais }}</td>
         </tr>
         {% endfor %}
         {% if not vendas %}
         <tr class="border-t">
-            <td class="p-2 text-slate-500" colspan="4">Nenhuma venda ainda hoje.</td>
+            <td class="text-slate-600" colspan="4">Nenhuma venda ainda hoje.</td>
         </tr>
         {% endif %}
     </tbody>
@@ -97,13 +147,13 @@
                         titleFont: { weight: "600" },
                         callbacks: {
                             label: function (contexto) {
-                                return "R$ " + contexto.parsed.y.toFixed(2).replace(".", ",");
+                                return contexto.parsed.y.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
                             },
                         },
                     },
                 },
                 scales: {
-                    y: { beginAtZero: true, grid: { color: corGrade }, border: { display: false } },
+                    y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString("pt-BR"); } }, grid: { color: corGrade }, border: { display: false } },
                     x: { grid: { display: false }, border: { display: false } },
                 },
             };

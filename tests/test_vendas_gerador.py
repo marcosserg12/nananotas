@@ -144,7 +144,7 @@ def test_rota_gera_itens_aceitando_virgula_e_mostra_na_tela(authed_client, db_se
     assert venda.valor_total == Decimal("140.50")
     pagina = authed_client.get(f"/vendas/{venda.id}")
     assert "Refeições diversas" in pagina.text
-    assert "140.50" in pagina.text
+    assert "140,50" in pagina.text
 
 
 def test_rota_com_valor_invalido_mostra_o_erro_e_mantem_o_que_foi_digitado(authed_client, venda, cardapio):
@@ -224,8 +224,8 @@ def test_tela_traz_a_tabela_de_ajuste_ja_preenchida_com_o_padrao(authed_client, 
     assert "Ajustar produtos e preços só desta nota" in pagina.text
     refeicao = cardapio["refeicao"]
     assert f'name="chance_{refeicao.id}" value="100"' in pagina.text
-    assert f'name="min_{refeicao.id}" value="30.00"' in pagina.text
-    assert f'name="max_{refeicao.id}" value="45.00"' in pagina.text
+    assert f'name="min_{refeicao.id}" value="30,00"' in pagina.text
+    assert f'name="max_{refeicao.id}" value="45,00"' in pagina.text
     assert 'name="salvar_padrao"' in pagina.text
 
 

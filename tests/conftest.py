@@ -4,9 +4,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.config import settings
 from app import models  # noqa: F401 -- registers all models on Base.metadata
 from app.database import Base, get_db
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def certificado_de_teste(monkeypatch):
+    """Nenhum teste pode depender do certificado real do `.env`: além do risco
+    de mexer nele, a suíte passava a falhar sozinha no dia em que ele vencia."""
+    monkeypatch.setattr(settings, "sefaz_certificado_path", "tests/fixtures/certificado_teste.pfx")
+    monkeypatch.setattr(settings, "sefaz_certificado_senha", "senha-teste")
 
 
 @pytest.fixture()

@@ -1,40 +1,46 @@
 {% extends "base.html" %}
 {% block title %}{{ "Editar produto" if produto else "Novo produto" }} - Nana Lanches{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-4">{{ "Editar produto" if produto else "Novo produto" }}</h1>
-<form method="post" action="{{ '/produtos/%d/editar'|format(produto.id) if produto else '/produtos/novo' }}" class="bg-white p-6 rounded shadow space-y-4 max-w-lg">
+<div class="topo"><h1>{{ "Editar produto" if produto else "Novo produto" }}</h1></div>
+{% if erro %}
+<p class="aviso aviso-erro" role="alert">{{ erro }}</p>
+{% endif %}
+<form method="post" action="{{ '/produtos/%d/editar'|format(produto.id) if produto else '/produtos/novo' }}" class="cartao max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-        <label for="codigo_interno" class="block text-sm font-medium">Código interno</label>
-        <input type="text" id="codigo_interno" name="codigo_interno" value="{{ produto.codigo_interno if produto else '' }}" required class="w-full border rounded px-3 py-2">
+        <label for="codigo_interno">Código interno</label>
+        <input type="text" id="codigo_interno" name="codigo_interno" value="{{ digitado.get('codigo_interno', produto.codigo_interno if produto else '') }}" required class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="nome" class="block text-sm font-medium">Nome</label>
-        <input type="text" id="nome" name="nome" value="{{ produto.nome if produto else '' }}" required class="w-full border rounded px-3 py-2">
+        <label for="nome">Nome</label>
+        <input type="text" id="nome" name="nome" value="{{ digitado.get('nome', produto.nome if produto else '') }}" required class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="categoria_nome" class="block text-sm font-medium">Categoria</label>
-        <input type="text" id="categoria_nome" name="categoria_nome" value="{{ produto.categoria.nome if produto else '' }}" required class="w-full border rounded px-3 py-2">
+        <label for="categoria_nome">Categoria</label>
+        <input type="text" id="categoria_nome" name="categoria_nome" value="{{ digitado.get('categoria_nome', produto.categoria.nome if produto else '') }}" required class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="codigo_fabricante" class="block text-sm font-medium">Código do fabricante</label>
-        <input type="text" id="codigo_fabricante" name="codigo_fabricante" value="{{ produto.codigo_fabricante or '' if produto else '' }}" class="w-full border rounded px-3 py-2">
+        <label for="codigo_fabricante">Código do fabricante</label>
+        <input type="text" id="codigo_fabricante" name="codigo_fabricante" value="{{ digitado.get('codigo_fabricante', (produto.codigo_fabricante or '') if produto else '') }}" class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="ncm" class="block text-sm font-medium">NCM</label>
-        <input type="text" id="ncm" name="ncm" value="{{ produto.ncm if produto else '' }}" required class="w-full border rounded px-3 py-2">
+        <label for="ncm">NCM</label>
+        <input type="text" id="ncm" name="ncm" value="{{ digitado.get('ncm', produto.ncm if produto else '') }}" required class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="unidade" class="block text-sm font-medium">Unidade</label>
-        <input type="text" id="unidade" name="unidade" value="{{ produto.unidade if produto else 'UN' }}" required class="w-full border rounded px-3 py-2">
+        <label for="unidade">Unidade</label>
+        <input type="text" id="unidade" name="unidade" value="{{ digitado.get('unidade', produto.unidade if produto else 'UN') }}" required class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="preco_custo" class="block text-sm font-medium">Preço de custo</label>
-        <input type="text" id="preco_custo" name="preco_custo" value="{{ produto.preco_custo if produto else '0' }}" class="w-full border rounded px-3 py-2">
+        <label for="preco_custo">Preço de custo (R$)</label>
+        <input type="text" id="preco_custo" inputmode="decimal" name="preco_custo" value="{{ digitado.get('preco_custo', produto.preco_custo|reais if produto else '0,00') }}" class="w-full border rounded px-3 py-2">
     </div>
     <div>
-        <label for="preco_venda" class="block text-sm font-medium">Preço de venda</label>
-        <input type="text" id="preco_venda" name="preco_venda" value="{{ produto.preco_venda if produto else '' }}" required class="w-full border rounded px-3 py-2">
+        <label for="preco_venda">Preço de venda (R$)</label>
+        <input type="text" id="preco_venda" inputmode="decimal" name="preco_venda" value="{{ digitado.get('preco_venda', produto.preco_venda|reais if produto else '') }}" required class="w-full border rounded px-3 py-2">
     </div>
-    <button type="submit" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded">{{ "Salvar alterações" if produto else "Salvar" }}</button>
+    <div class="acoes pt-2 sm:col-span-2">
+    <button type="submit" class="btn btn-primario btn-g">{{ "Salvar alterações" if produto else "Salvar" }}</button>
+    <a href="/produtos" class="btn btn-claro btn-g">Voltar</a>
+    </div>
 </form>
 {% endblock %}

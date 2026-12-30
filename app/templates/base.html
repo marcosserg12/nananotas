@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Nana Lanches{% endblock %}</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+    <meta name="theme-color" content="#C8102E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -62,30 +66,28 @@
 
         h1, h2, h3 {
             font-family: 'Bebas Neue', ui-sans-serif, sans-serif;
-            letter-spacing: .01em;
+            letter-spacing: .02em;
+            /* A Bebas só tem um peso: negrito aqui seria falso (borrado). */
+            font-weight: 400 !important;
+            line-height: 1.1;
         }
+        h1 { font-size: 2.3rem !important; }
+        h2 { font-size: 1.5rem !important; }
 
-        main {
-            position: relative;
-            z-index: 1;
-            animation: subir .5s ease both;
-        }
-
-        @keyframes subir {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: none; }
-        }
+        main { position: relative; }
 
         .rounded { border-radius: .6rem !important; }
         .shadow { box-shadow: var(--shadow-warm) !important; border: 1px solid rgba(24, 21, 19, .07); }
 
         thead th {
-            text-transform: uppercase;
-            font-size: .82rem;
-            letter-spacing: .06em;
+            font-size: .85rem;
             font-weight: 700;
             color: #4A4442;
+            white-space: nowrap;
         }
+        th, td { padding: .7rem .6rem !important; }
+        th:first-child, td:first-child { padding-left: 1.1rem !important; }
+        .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
         tbody tr { transition: background-color .12s ease; }
         tbody tr:hover { background-color: #FDECEC; }
@@ -102,7 +104,9 @@
             -webkit-overflow-scrolling: touch;
         }
 
-        @media (max-width: 640px) {
+        /* Vale até 1340px: com a fonte em 130% e o menu lateral, as tabelas
+           só cabem inteiras acima disso (ou com o zoom do navegador em 100%). */
+        @media (max-width: 1340px) {
             .tabela-scroll table { width: 100%; }
             .tabela-scroll thead { display: none; }
             .tabela-scroll tbody, .tabela-scroll tr, .tabela-scroll td {
@@ -118,8 +122,9 @@
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                gap: .75rem;
-                padding: .3rem .9rem;
+                flex-wrap: wrap;
+                gap: .25rem .75rem;
+                padding: .3rem .9rem !important;
                 border: none !important;
                 text-align: right;
             }
@@ -141,7 +146,10 @@
             transition: border-color .15s ease, box-shadow .15s ease;
             background-color: #FFFFFF;
             font-size: 1rem;
+            border-color: #948C86;
+            min-height: 2.75rem;
         }
+        ::placeholder { color: #6B6461 !important; }
         input:focus, select:focus, textarea:focus {
             outline: none;
             border-color: #C8102E !important;
@@ -168,42 +176,171 @@
             line-height: 1;
         }
 
-        .nav-link {
-            display: inline-flex;
-            align-items: center;
-            gap: .4rem;
-            padding: .55rem .85rem;
-            border-radius: .5rem;
-            color: rgba(255, 255, 255, .88);
-            transition: background-color .15s ease, color .15s ease;
-            font-size: 1.05rem;
-            font-weight: 500;
+        /* Menu: barra no topo (com botão de abrir) em telas menores e coluna
+           fixa na lateral em telas largas -- com a fonte em 130%, os itens
+           não cabem lado a lado e ocupavam três linhas da tela. */
+        .menu {
+            background-color: #C8102E;
+            color: #FFFFFF;
+            padding: .75rem 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 40;
         }
-        .nav-link:hover { color: #FFFFFF; background-color: rgba(255, 255, 255, .12); }
+        .menu-topo { display: flex; align-items: center; justify-content: space-between; }
+        .menu-topo button { min-width: 2.4rem; min-height: 2.4rem; display: grid; place-items: center; }
+        .menu-topo button svg[hidden] { display: none; }
+        .menu-nova-venda { display: none !important; }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+            width: 100%;
+            padding: .58rem .8rem;
+            border-radius: .5rem;
+            color: #FFFFFF;
+            transition: background-color .15s ease, color .15s ease;
+            font-size: 1.02rem;
+            font-weight: 600;
+            text-align: left;
+        }
+        .nav-link:hover { background-color: #A80D26; }
         .nav-link.ativo { color: #7E0A1D; background-color: #FFFFFF; }
         .nav-link svg { flex-shrink: 0; }
-        .nav-link.w-full { justify-content: flex-start; }
 
-        /* Menu do celular: uma coluna só, empilhado, recolhido por padrão --
-           classe própria (não a `hidden`/`flex` do Tailwind) pra não ter
-           duas regras de `display` brigando pela mesma prioridade. */
-        #menu_nav {
-            display: none;
-            flex-direction: column;
-            align-items: stretch;
-            gap: .3rem;
-            margin-top: .85rem;
-        }
+        #menu_nav { display: none; flex-direction: column; gap: .2rem; margin-top: .75rem; }
         #menu_nav.aberto { display: flex; }
-        @media (min-width: 640px) {
-            #menu_nav {
-                display: flex !important;
-                flex-direction: row;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: .5rem;
-                margin-top: 0;
+
+        @media (min-width: 1024px) {
+            .menu {
+                position: fixed;
+                inset: 0 auto 0 0;
+                width: 13.5rem;
+                padding: 1.1rem .8rem .7rem;
+                scrollbar-width: none;
+                display: flex;
+                flex-direction: column;
+                overflow-y: auto;
             }
+            .menu-topo { padding: 0 .5rem; margin-bottom: .9rem; }
+            .menu-topo button { display: none; }
+            .menu-nova-venda { display: flex !important; margin-bottom: .7rem; }
+            #menu_nav { display: flex; flex: 1; margin-top: 0; }
+            .menu-sair { margin-top: auto; }
+            body.com-menu main { margin-left: 13.5rem; }
+            .fab-nova-venda { display: none !important; }
+        }
+
+        .conteudo { max-width: 70rem; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
+        @media (min-width: 640px) { .conteudo { padding: 1.75rem 1.75rem 6rem; } }
+        @media (min-width: 1024px) { .conteudo { padding-bottom: 3rem; } }
+
+        /* Cabeçalho de página: título à esquerda, ações à direita. */
+        .topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; margin-bottom: 1.4rem; }
+        .topo p { color: #4A4442; margin-top: .25rem; }
+        .acoes { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            min-height: 2.75rem;
+            padding: .55rem 1.1rem;
+            border: 1px solid transparent;
+            border-radius: .6rem;
+            font-weight: 700;
+            line-height: 1.2;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color .15s ease, transform .12s ease;
+        }
+        .btn:active { transform: translateY(1px); }
+        .btn-primario { background: #C8102E; color: #FFFFFF; }
+        .btn-primario:hover { background: #A80D26; }
+        .btn-escuro { background: #181513; color: #FFFFFF; }
+        .btn-escuro:hover { background: #2E2A28; }
+        .btn-ok { background: #1F6B41; color: #FFFFFF; }
+        .btn-ok:hover { background: #175232; }
+        .btn-claro { background: #FFFFFF; color: #181513; border-color: #948C86; }
+        .btn-claro:hover { background: #EDEBE9; }
+        .btn-perigo { background: #FFFFFF; color: #9E1B2B; border-color: #9E1B2B; }
+        .btn-perigo:hover { background: #FDECEC; }
+        .btn-p { min-height: 2.3rem; padding: .3rem .75rem; font-size: .92rem !important; }
+        .btn-g { min-height: 3.2rem; font-size: 1.12rem !important; }
+        :is(.btn, .nav-link, summary, main a):focus-visible { outline: 3px solid #181513; outline-offset: 2px; }
+        .menu :focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+
+        .cartao { background: #FFFFFF; border: 1px solid #D9D5D1; border-radius: .6rem; padding: 1.25rem; }
+        .cartao.tabela-scroll { padding: 0; }
+        .cartao label:not(.sr-only, .passo) { display: block; font-weight: 600; font-size: .95rem; margin-bottom: .3rem; }
+
+        /* Etiqueta de situação: a cor reforça, mas o texto sempre diz. */
+        .selo { display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-weight: 700; font-size: .88rem; white-space: nowrap; }
+        .selo::first-letter { text-transform: uppercase; }
+        .selo-ok { background: #DDF0E4; color: #14502F; }
+        .selo-erro { background: #FBD3D5; color: #7E0A1D; }
+        .selo-alerta { background: #FCEBCB; color: #6E4100; }
+        .selo-neutro { background: #EDEBE9; color: #2E2A28; }
+
+        .aviso {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: .8rem 1.25rem;
+            padding: .9rem 1.1rem;
+            border: 1px solid;
+            border-radius: .6rem;
+            margin-bottom: 1.2rem;
+        }
+        .aviso > div { flex: 1 1 18rem; }
+        .aviso strong { display: block; }
+        .aviso-ok { background: #E9F6EE; border-color: #1F6B41; color: #14502F; }
+        .aviso-erro { background: #FDECEC; border-color: #C8102E; color: #7E0A1D; }
+        .aviso-alerta { background: #FFF5E0; border-color: #9A5B00; color: #5A3500; }
+
+        /* Opções grandes de tocar (rádio/caixa de marcar disfarçados de botão). */
+        .opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: .6rem; }
+        .cartao .opcao { position: relative; display: block; margin: 0; cursor: pointer; }
+        .opcao input { position: absolute; opacity: 0; width: 100%; height: 100%; min-height: 0; cursor: pointer; }
+        .opcao span {
+            display: flex; align-items: center; gap: .5rem; min-height: 3.2rem; padding: .5rem .85rem;
+            border: 2px solid #948C86; border-radius: .6rem; background: #FFFFFF; font-weight: 700; font-size: 1.02rem; line-height: 1.2;
+        }
+        .opcao span::before {
+            content: ""; flex: none; width: 1.15rem; height: 1.15rem; border: 2px solid #6B6461; border-radius: 999px; background: #FFFFFF;
+        }
+        .opcao input[type="checkbox"] + span::before { border-radius: .25rem; }
+        .opcao:hover span { background: #F7F6F5; }
+        .opcao input:checked + span { border-color: #C8102E; background: #FDECEC; color: #7E0A1D; }
+        .opcao input:checked + span::before { background: #C8102E; border-color: #C8102E; box-shadow: inset 0 0 0 .2rem #FFFFFF; }
+        .opcao input:focus-visible + span { outline: 3px solid #181513; outline-offset: 2px; }
+
+        .passo { display: flex; align-items: center; gap: .7rem; margin-bottom: .9rem; }
+        .passo::before {
+            content: attr(data-passo); flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem;
+            border-radius: 999px; background: #C8102E; color: #FFFFFF; font-family: 'Public Sans', sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: 0;
+        }
+
+        /* Botões grandes da tela de início. */
+        .atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: .9rem; margin-bottom: 1.4rem; }
+        .atalho { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: center; align-content: center; padding: 1.15rem 1.2rem; border: 1px solid #948C86; border-radius: .6rem; background: #FFFFFF; transition: background-color .15s ease; }
+        .atalho:hover { background: #EDEBE9; }
+        .atalho strong { display: block; font-size: 1.2rem; line-height: 1.25; }
+        .atalho svg { grid-row: span 2; }
+        .atalho:not(:has(svg)) { display: block; }
+        .atalho-principal { background: #C8102E; border-color: #C8102E; color: #FFFFFF; }
+        .atalho-principal:hover { background: #A80D26; }
+
+        @media print {
+            .menu, .fab-nova-venda, .nao-imprimir { display: none !important; }
+            body.com-menu main { margin: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
         }
 
         /* Botão flutuante de "Nova Venda" -- é a ação mais usada do sistema,
@@ -329,21 +466,37 @@
         }
     </style>
 </head>
-<body class="text-slate-800">
+<body class="text-slate-800{{ ' com-menu' if request.session.get('user_id') else '' }}">
     {% if request.session.get("user_id") %}
     {% set caminho = request.url.path %}
-    <nav class="bg-brand-500 px-4 sm:px-6 py-3">
-        <div class="flex items-center justify-between">
+    <nav class="menu" aria-label="Menu principal">
+        <div class="menu-topo">
             <span class="marca text-white">NANA LANCHES</span>
-            <button type="button" id="botao_menu" class="sm:hidden text-white p-1" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu_nav">
+            <button type="button" id="botao_menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu_nav">
                 <svg id="icone_menu_abrir" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                 <svg id="icone_menu_fechar" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" hidden><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
         </div>
+        <a href="/vendas/nova" class="btn btn-escuro menu-nova-venda">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            Nova Venda
+        </a>
         <div id="menu_nav">
             <a href="/" class="nav-link {{ 'ativo' if caminho == '/' else '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                Painel
+                Início
+            </a>
+            <a href="/vendas/maquininha" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/maquininha') else '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6h6v4H9zM9 14h.01M12 14h.01M15 14h.01M9 17.5h.01M12 17.5h.01M15 17.5h.01"/></svg>
+                Maquininha
+            </a>
+            <a href="/vendas/orcamentos" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/') and not caminho.startswith(('/vendas/notas', '/vendas/maquininha', '/vendas/nova')) else '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v2h6V3M8 9h8M8 13h8M8 17h5"/></svg>
+                Orçamentos
+            </a>
+            <a href="/vendas/notas" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/notas') else '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg>
+                Notas Fiscais
             </a>
             <a href="/produtos" class="nav-link {{ 'ativo' if caminho.startswith('/produtos') else '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.6 12.6 12.6 20.6a2 2 0 0 1-2.8 0l-6.4-6.4a2 2 0 0 1 0-2.8l8-8a2 2 0 0 1 1.4-.6H19a1.6 1.6 0 0 1 1.6 1.6v6.8a2 2 0 0 1-.6 1.4Z"/><circle cx="15" cy="9" r="1.4" fill="currentColor" stroke="none"/></svg>
@@ -353,24 +506,16 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19c.6-3 3-5 6.2-5s5.6 2 6.2 5"/><path d="M16.2 4.2c1.6.3 2.8 1.7 2.8 3.4s-1.2 3.1-2.8 3.4"/><path d="M18 14.3c1.9.5 3.4 1.9 3.8 4.2"/></svg>
                 Clientes
             </a>
-            <a href="/vendas/nova" class="nav-link {{ 'ativo' if caminho == '/vendas/nova' else '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v8M8 12h8"/></svg>
-                Nova Venda
-            </a>
-            <a href="/vendas/orcamentos" class="nav-link {{ 'ativo' if caminho == '/vendas/orcamentos' else '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v2h6V3M8 9h8M8 13h8M8 17h5"/></svg>
-                Orçamentos
-            </a>
-            <a href="/vendas/notas" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/notas') else '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg>
-                Notas Fiscais
-            </a>
-            <a href="/configuracoes" class="nav-link {{ 'ativo' if caminho == '/configuracoes' else '' }}">
+            <a href="/configuracoes" class="nav-link {{ 'ativo' if caminho.startswith('/configuracoes') else '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 Configurações
             </a>
-            <form method="post" action="/logout" class="sm:ml-auto">
-                <button type="submit" class="nav-link w-full sm:w-auto">
+            <a href="/ajuda" class="nav-link {{ 'ativo' if caminho == '/ajuda' else '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4M12 17.3h.01"/></svg>
+                Ajuda
+            </a>
+            <form method="post" action="/logout" class="menu-sair">
+                <button type="submit" class="nav-link">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
                     Sair
                 </button>
@@ -392,10 +537,12 @@
             });
         })();
     </script>
+    {% block botao_flutuante %}
     <a href="/vendas/nova" class="fab-nova-venda">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v8M8 12h8"/></svg>
         Nova Venda
     </a>
+    {% endblock %}
     <div id="modal_confirmar" class="modal-confirmar" hidden>
         <div class="modal-confirmar-fundo" data-modal-fechar></div>
         <div class="modal-confirmar-caixa" role="alertdialog" aria-modal="true" aria-labelledby="modal_confirmar_titulo" aria-describedby="modal_confirmar_texto">
@@ -491,8 +638,10 @@
         }
     </script>
     {% endif %}
-    <main class="p-4 sm:p-6 max-w-6xl mx-auto" style="padding-bottom: 6rem;">
+    <main>
+        <div class="conteudo">
         {% block content %}{% endblock %}
+        </div>
     </main>
     <script>
         document.addEventListener("click", function (event) {

@@ -60,6 +60,9 @@ def test_atualizar_certificado_com_senha_errada_retorna_400(authed_client, tmp_p
     )
 
     assert response.status_code == 400
+    assert "text/html" in response.headers["content-type"]
+    assert 'role="alert"' in response.text
+    assert "senha informada" in response.text
 
 
 def test_tela_mostra_link_da_pagina_apos_sucesso(authed_client, tmp_path, monkeypatch):

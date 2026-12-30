@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Vendas da maquininha - Nana Lanches{% endblock %}
+{% block botao_flutuante %}{% endblock %}
+{% block content %}
+<div class="topo">
+    <div>
+        <h1>Vendas da maquininha</h1>
+        <p>Digite os valores dos comprovantes. Nenhuma nota é emitida nesta tela.</p>
+    </div>
+    <a href="/ajuda#maquininha" class="btn btn-claro">Como usar</a>
+</div>
+
+{% if erro %}
+<p class="aviso aviso-erro" role="alert">{{ erro }}</p>
+{% endif %}
+{% if esperando %}
+<div class="aviso aviso-alerta">
+    <div><strong>{{ esperando }} venda{{ "s" if esperando > 1 else "" }} já lançada{{ "s" if esperando > 1 else "" }}, esperando conferência.</strong></div>
+    <a href="/vendas/maquininha/conferir" class="btn btn-claro">Conferir agora</a>
+</div>
+{% endif %}
+
+{% if not produtos and not refeicao %}
+<div class="aviso aviso-alerta">
+    <div><strong>Falta dizer o preço dos produtos.</strong> Preencha o preço mínimo e o máximo de cada um e volte aqui.</div>
+    <a href="/produtos/gerador" class="btn btn-claro">Preencher preços</a>
+</div>
+{% else %}
+<div class="grid grid-cols-1 xl:grid-cols-[3fr_2fr] gap-5 items-start mb-5">
+    <div class="cartao space-y-6">
+        <fieldset>
+            <legend class="passo font-display text-2xl" data-passo="1">Como o cliente pagou?</legend>
+            <div class="opcoes">
+                {% for chave, nome in formas.items() %}
+                <label class="opcao"><input type="radio" name="tela_forma" value="{{ chave }}" {{ "checked" if chave == "cartao_credito" }}><span>{{ nome }}</span></label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <fieldset id="bloco_bandeira">
+            <legend class="passo font-display text-2xl" data-passo="2">Qual é o cartão?</legend>
+            <div class="opcoes">
+                {% for codigo, nome in bandeiras.items() %}
+                <label class="opcao"><input type="radio" name="tela_bandeira" value="{{ codigo }}"><span>{{ nome }}</span></label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <form id="form_valor">
+            <label for="tela_valor" class="passo font-display" style="font-size: 1.5rem; font-weight: 400;" data-passo="3">Valor do comprovante</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="tela_valor" inputmode="decimal" autocomplete="off" placeholder="Ex.: 32,50"
+                       aria-describedby="aviso_valor" class="border rounded px-4 py-2 w-full font-bold" style="font-size: 1.6rem;">
+                <button type="submit" class="btn btn-escuro btn-g" style="min-width: 10rem;">Adicionar</button>
+            </div>
+            <p id="aviso_valor" class="mt-2 text-slate-600" aria-live="polite">Digite e aperte Enter. O cartão escolhido continua marcado para o próximo valor.</p>
+        </form>
+    </div>
+
+    <section class="cartao" aria-label="Valores lançados">
+        <h2 class="mb-3">Valores lançados</h2>
+        <p id="lista_vazia" class="text-slate-600">Nenhum valor ainda.</p>
+        <div id="grupos" class="space-y-4"></div>
+        <div id="bloco_total" class="border-t mt-4 pt-3" hidden>
+            <p class="flex justify-between items-baseline gap-3"><span id="total_quantidade"></span><strong class="text-3xl num" id="total_valor"></strong></p>
+            <p class="text-slate-600 mt-1">Confira se bate com o total da maquininha.</p>
+        </div>
+    </section>
+</div>
+
+<form method="post" action="/vendas/maquininha" id="form_lancar" class="cartao">
+    <fieldset>
+        <legend class="passo font-display text-2xl" data-passo="4">O que vai escrito nas notas?</legend>
+        {% if refeicao and produtos %}
+        <div class="opcoes mb-4" style="grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));">
+            <label class="opcao"><input type="radio" name="modo" value="refeicao" {{ "checked" if modo == "refeicao" }}><span>{{ refeicao.nome }}, no valor cheio</span></label>
+            <label class="opcao"><input type="radio" name="modo" value="produtos" {{ "checked" if modo == "produtos" }}><span>Produtos separados</span></label>
+        </div>
+        {% elif refeicao %}
+        <input type="hidden" name="modo" value="refeicao">
+        <p>{{ refeicao.nome }}, no valor cheio de cada comprovante.</p>
+        {% endif %}
+    </fieldset>
+    <fieldset id="bloco_produtos" {{ "hidden" if modo == "refeicao" }}>
+        <legend class="sr-only">Produtos vendidos no dia</legend>
+        <p class="text-slate-600 mb-3">Desmarque o que não vendeu. O sistema só vai sugerir os produtos marcados.</p>
+        <div class="opcoes" style="grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));">
+            {% for produto in produtos %}
+            <label class="opcao"><input type="checkbox" name="produto" value="{{ produto.id }}" {{ "checked" if marcados is none or produto.id in marcados }}><span>{{ produto.nome }}</span></label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    <div id="campos_lancamentos"></div>
+    <button type="submit" id="botao_continuar" class="btn btn-ok btn-g w-full mt-5" disabled style="opacity: .5;">Continuar para conferir</button>
+</form>
+
+<script>
+(function () {
+    var FORMAS = {{ formas|tojson }};
+    var BANDEIRAS = {{ bandeiras|tojson }};
+    var COM_BANDEIRA = {{ formas_com_bandeira|tojson }};
+    var RASCUNHO = "maquininha-rascunho";
+    var lista = {{ lancamentos|tojson }};
+    var campo = document.getElementById("tela_valor");
+    var aviso = document.getElementById("aviso_valor");
+    var avisoPadrao = aviso.textContent;
+    var enviando = false;
+
+    // Guarda o que já foi digitado neste computador: fechar a aba sem querer
+    // no meio de 50 comprovantes não pode perder o trabalho.
+    if (!lista.length) {
+        try { lista = JSON.parse(localStorage.getItem(RASCUNHO)) || []; } catch (e) { lista = []; }
+    }
+
+    // Mesmas regras de `app/dinheiro.py`: "1.400" é mil e quatrocentos.
+    function centavos(texto) {
+        var t = String(texto).replace("R$", "").replace(/\s/g, "");
+        if (t.indexOf(",") !== -1) t = t.replace(/\./g, "").replace(",", ".");
+        else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+        return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(parseFloat(t) * 100) : 0;
+    }
+    function reais(c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+    function marcado(nome) { var e = document.querySelector('input[name="' + nome + '"]:checked'); return e ? e.value : ""; }
+    function usaBandeira(forma) { return COM_BANDEIRA.indexOf(forma) !== -1; }
+    function avisar(texto, erro) { aviso.textContent = texto; aviso.style.color = erro ? "#9E1B2B" : ""; aviso.style.fontWeight = erro ? "700" : ""; }
+    function criar(tag, classe, texto) { var e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; }
+
+    function desenhar() {
+        var grupos = {}, ordem = [], total = 0;
+        lista.forEach(function (item, indice) {
+            var chave = item.forma + "|" + item.bandeira;
+            if (!grupos[chave]) { grupos[chave] = []; ordem.push(chave); }
+            grupos[chave].push(indice);
+            total += centavos(item.valor);
+        });
+        var caixa = document.getElementById("grupos");
+        caixa.textContent = "";
+        ordem.forEach(function (chave) {
+            var indices = grupos[chave], primeiro = lista[indices[0]];
+            var nome = (primeiro.bandeira ? (BANDEIRAS[primeiro.bandeira] || "Cartão") + ", " : "") + FORMAS[primeiro.forma];
+            var soma = indices.reduce(function (s, i) { return s + centavos(lista[i].valor); }, 0);
+            var grupo = criar("div");
+            var topo = criar("p", "flex justify-between gap-3 font-bold");
+            topo.append(criar("span", "", nome + " (" + indices.length + ")"), criar("span", "num", reais(soma)));
+            var linhas = criar("ul", "mt-1");
+            indices.forEach(function (i) {
+                var li = criar("li", "flex justify-between items-center gap-3 py-1 border-t");
+                var apagar = criar("button", "btn btn-p btn-perigo", "Apagar");
+                apagar.type = "button";
+                apagar.setAttribute("aria-label", "Apagar " + reais(centavos(lista[i].valor)));
+                apagar.addEventListener("click", function () { lista.splice(i, 1); desenhar(); campo.focus(); });
+                li.append(criar("span", "num text-lg", reais(centavos(lista[i].valor))), apagar);
+                linhas.append(li);
+            });
+            grupo.append(topo, linhas);
+            caixa.append(grupo);
+        });
+        document.getElementById("lista_vazia").hidden = lista.length > 0;
+        document.getElementById("bloco_total").hidden = !lista.length;
+        document.getElementById("total_quantidade").textContent = lista.length + (lista.length === 1 ? " venda" : " vendas");
+        document.getElementById("total_valor").textContent = reais(total);
+
+        var campos = document.getElementById("campos_lancamentos");
+        campos.textContent = "";
+        lista.forEach(function (item) {
+            ["forma", "bandeira", "valor"].forEach(function (nome) {
+                var e = criar("input"); e.type = "hidden"; e.name = nome; e.value = item[nome]; campos.append(e);
+            });
+        });
+        var botao = document.getElementById("botao_continuar");
+        botao.disabled = !lista.length;
+        botao.style.opacity = lista.length ? "" : ".5";
+        try { localStorage.setItem(RASCUNHO, JSON.stringify(lista)); } catch (e) {}
+    }
+
+    function ajustarBandeira() { document.getElementById("bloco_bandeira").hidden = !usaBandeira(marcado("tela_forma")); }
+    document.querySelectorAll('input[name="tela_forma"]').forEach(function (e) { e.addEventListener("change", ajustarBandeira); });
+
+    document.getElementById("form_valor").addEventListener("submit", function (evento) {
+        evento.preventDefault();
+        var forma = marcado("tela_forma"), bandeira = usaBandeira(forma) ? marcado("tela_bandeira") : "", valor = centavos(campo.value);
+        if (usaBandeira(forma) && !bandeira) { avisar("Escolha primeiro qual é o cartão, no passo 2.", true); return; }
+        if (!valor) { avisar("Digite um valor, por exemplo 32,50.", true); campo.focus(); return; }
+        lista.push({ forma: forma, bandeira: bandeira, valor: (valor / 100).toFixed(2) });
+        campo.value = "";
+        campo.focus();
+        avisar(reais(valor) + " adicionado. Digite o próximo.", false);
+        desenhar();
+    });
+    document.getElementById("form_lancar").addEventListener("submit", function (evento) {
+        if (enviando) { evento.preventDefault(); return; }
+        if (centavos(campo.value)) {
+            evento.preventDefault();
+            avisar("O valor " + campo.value + " ainda não foi adicionado. Aperte Adicionar ou apague.", true);
+            campo.focus();
+            return;
+        }
+        enviando = true;
+    });
+    window.addEventListener("pageshow", function () { enviando = false; });
+    document.querySelectorAll('input[type="radio"][name="modo"]').forEach(function (e) {
+        e.addEventListener("change", function () { document.getElementById("bloco_produtos").hidden = marcado("modo") === "refeicao"; });
+    });
+    ajustarBandeira();
+    desenhar();
+})();
+</script>
+{% endif %}
+{% endblock %}

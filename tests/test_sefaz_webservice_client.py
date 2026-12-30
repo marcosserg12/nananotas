@@ -185,15 +185,24 @@ def test_autorizar_com_rejeicao_retorna_status_rejeitado_com_motivo():
 
 
 @respx.mock
-def test_autorizar_com_erro_de_rede_retorna_status_erro_em_vez_de_lancar_excecao():
+def test_autorizar_sem_conexao_retorna_nao_enviado_em_vez_de_lancar_excecao():
     respx.post(webservice_client.ENDPOINTS["homologacao"]["autorizacao"]).mock(
         side_effect=httpx.ConnectError("conexão recusada")
     )
 
     resultado = webservice_client.autorizar("<xml-assinado-fake/>", ambiente="homologacao")
 
-    assert resultado["status"] == "erro"
+    assert resultado["status"] == "nao_enviado"
     assert resultado["mensagem"]
+
+
+@respx.mock
+def test_autorizar_sem_resposta_retorna_erro_porque_a_nota_pode_ter_saido():
+    respx.post(webservice_client.ENDPOINTS["homologacao"]["autorizacao"]).mock(
+        side_effect=httpx.ReadTimeout("tempo esgotado")
+    )
+
+    assert webservice_client.autorizar("<xml-assinado-fake/>", ambiente="homologacao")["status"] == "erro"
 
 
 @respx.mock

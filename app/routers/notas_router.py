@@ -3,22 +3,21 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.constants import BANDEIRAS_CARTAO, FORMAS_PAGAMENTO_LABELS
 from app.database import get_db
 from app.dependencies import get_fiscal_provider
-from app.models.nota_fiscal import NotaFiscal
+from app.models.nota_fiscal import NotaFiscal, StatusNota
 from app.models.parcela import Parcela
 from app.models.usuario import Usuario
 from app.models.venda import Venda
 from app.services import danfe_pdf_service, notas_service, vendas_service
 from app.services.fiscal.base import FiscalProvider
+from app.templating import templates
 
 router = APIRouter(prefix="/vendas")
-templates = Jinja2Templates(directory="app/templates")
 
 
 def _voltar_com_erro(venda_id: int, exc: ValueError) -> RedirectResponse:
@@ -150,7 +149,7 @@ def consultar(
 def ver_danfe(venda_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(get_current_user)):
     venda = db.get(Venda, venda_id)
     nota = db.query(NotaFiscal).filter(NotaFiscal.venda_id == venda_id).first()
-    if nota is None or not nota.chave_acesso:
+    if nota is None or not nota.chave_acesso or nota.status == StatusNota.PROCESSANDO:
         raise HTTPException(status_code=404, detail="Nota fiscal ainda não autorizada")
 
     pdf_bytes = danfe_pdf_service.gerar_pdf_danfe(venda, nota)

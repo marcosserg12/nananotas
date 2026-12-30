@@ -1,7 +1,7 @@
 {% if produtos or termo %}
 <ul class="border rounded bg-white divide-y">
     {% if not produtos %}
-    <li class="p-2 text-slate-500 text-sm">Nenhum produto encontrado</li>
+    <li class="p-2 text-slate-600 text-sm">Nenhum produto encontrado</li>
     {% endif %}
     {% for produto in produtos %}
     <li class="p-2 hover:bg-slate-50 cursor-pointer"
@@ -9,7 +9,7 @@
         data-produto-id="{{ produto.id }}"
         data-produto-label="{{ produto.nome }} ({{ produto.codigo_interno }})"
         data-produto-preco="{{ produto.preco_venda }}">
-        {{ produto.nome }} — {{ produto.codigo_interno }} — R$ {{ "%.2f"|format(produto.preco_venda) }}
+        {{ produto.nome }} — {{ produto.codigo_interno }} — R$ {{ produto.preco_venda|reais }}
     </li>
     {% endfor %}
 </ul>

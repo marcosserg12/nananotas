@@ -1,14 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Nota fiscal - Orçamento {{ venda.numero_orcamento }}{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-4">Nota fiscal — Orçamento nº {{ venda.numero_orcamento }}</h1>
+{% import "_ui.html" as ui %}
+
+<div class="topo">
+    <h1>Nota fiscal do orçamento nº {{ venda.numero_orcamento }}</h1>
+    {% if nota %}{{ ui.selo_nota(nota.status.value) }}{% endif %}
+</div>
 
 {% if erro %}
-<p role="alert" class="bg-red-700 text-white px-4 py-3 rounded mb-4 font-semibold">{{ erro }}</p>
+<p class="aviso aviso-erro" role="alert">{{ erro }}</p>
 {% endif %}
 
 {% if request.query_params.get("email_enviado") %}
-<p class="bg-emerald-700 text-white px-4 py-3 rounded mb-4">E-mail enviado para o cliente com sucesso.</p>
+<p class="aviso aviso-ok" role="status">E-mail enviado para o cliente com sucesso.</p>
 {% endif %}
 
 {% if request.query_params.get("emitido") and nota and nota.url_danfe %}
@@ -23,24 +28,24 @@
 {% endif %}
 
 {% if parcelas %}
-<h2 class="font-semibold mb-2">Parcelas — {{ venda.forma_pagamento or "-" }}</h2>
-<div class="bg-white rounded shadow overflow-hidden mb-4 tabela-scroll">
+<h2 class="mb-2">Parcelas — {{ venda.forma_pagamento or "-" }}</h2>
+<div class="cartao overflow-hidden mb-4 tabela-scroll">
 <table class="w-full">
     <thead class="bg-slate-100 text-left">
         <tr>
-            <th class="p-2">Nº</th>
-            <th class="p-2">Valor</th>
-            <th class="p-2">Vencimento</th>
-            <th class="p-2">Status</th>
+            <th>Nº</th>
+            <th class="num">Valor</th>
+            <th>Vencimento</th>
+            <th>Status</th>
         </tr>
     </thead>
     <tbody>
         {% for parcela in parcelas %}
         <tr class="border-t">
-            <td class="p-2" data-label="Nº">{{ parcela.numero }}</td>
-            <td class="p-2" data-label="Valor">R$ {{ "%.2f"|format(parcela.valor) }}</td>
-            <td class="p-2" data-label="Vencimento">{{ parcela.vencimento.strftime("%d/%m/%Y") }}</td>
-            <td class="p-2" data-label="Status">{{ "Pago" if parcela.status.value == "pago" else "Em aberto" }}</td>
+            <td data-label="Nº">{{ parcela.numero }}</td>
+            <td class="num" data-label="Valor">R$ {{ parcela.valor|reais }}</td>
+            <td data-label="Vencimento">{{ parcela.vencimento.strftime("%d/%m/%Y") }}</td>
+            <td data-label="Status">{{ "Pago" if parcela.status.value == "pago" else "Em aberto" }}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -52,57 +57,56 @@
 {% if nota is none %}
 <p class="mb-4">Nenhuma nota fiscal emitida para esta venda ainda.</p>
 {% else %}
-<p class="mb-2">Status: <strong>{{ nota.status.value }}</strong></p>
 {% if nota.mensagem_erro %}
-<p class="text-red-600 mb-2">{{ nota.mensagem_erro }}</p>
+<p class="aviso aviso-erro" role="alert">{{ nota.mensagem_erro }}</p>
 {% endif %}
 <p class="mb-4">A última tentativa de emissão foi rejeitada. Corrija o que for necessário e tente novamente abaixo.</p>
 {% endif %}
 
 {% if venda.status.value == "pago" %}
-<div class="bg-white p-4 rounded shadow mb-4">
-    <h2 class="font-semibold mb-2">Resumo da venda</h2>
-    <p class="text-sm text-slate-600 mb-2">
+<div class="cartao mb-4">
+    <h2 class="mb-2">Resumo da venda</h2>
+    <p class="text-slate-600 mb-2">
         Cliente: {{ venda.cliente.nome }} — Forma de pagamento: {{ formas_pagamento.get(venda.forma_pagamento, venda.forma_pagamento) or "-" }}
         {% if venda.bandeira %} — Bandeira: {{ bandeiras.get(venda.bandeira, venda.bandeira) }}{% endif %}
     </p>
     <div class="tabela-scroll mb-3">
     <table class="w-full">
-        <thead class="text-left text-sm text-slate-500">
+        <thead class="text-left text-sm text-slate-600">
             <tr>
-                <th class="pr-4">Produto</th>
-                <th class="pr-4">Qtd</th>
-                <th class="pr-4">Preço unit.</th>
-                <th>Total</th>
+                <th>Produto</th>
+                <th>Qtd</th>
+                <th class="num">Preço unit.</th>
+                <th class="num">Total</th>
             </tr>
         </thead>
         <tbody>
             {% for item in venda.itens %}
             <tr>
-                <td class="pr-4" data-label="Produto">{{ item.produto.nome }}</td>
-                <td class="pr-4" data-label="Qtd">{{ formatar_quantidade(item.quantidade) }}</td>
-                <td class="pr-4" data-label="Preço unit.">R$ {{ "%.2f"|format(item.preco_unitario) }}</td>
-                <td data-label="Total">R$ {{ "%.2f"|format(item.quantidade * item.preco_unitario) }}</td>
+                <td data-label="Produto">{{ item.produto.nome }}</td>
+                <td data-label="Qtd">{{ formatar_quantidade(item.quantidade) }}</td>
+                <td class="num" data-label="Preço unit.">R$ {{ item.preco_unitario|reais }}</td>
+                <td class="num" data-label="Total">R$ {{ (item.quantidade * item.preco_unitario)|reais }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
     </div>
-    <p class="font-semibold">Total: R$ {{ "%.2f"|format(venda.valor_total) }}</p>
+    <p class="text-2xl font-bold num">Total: R$ {{ venda.valor_total|reais }}</p>
 </div>
 
-<p class="text-sm text-slate-500 mb-3">
+<p class="text-slate-600 mb-3">
     Quer excluir este orçamento em vez de gerar a nota? Isso agora se faz na tela de
     <a href="/vendas/orcamentos" class="underline">Orçamentos</a> — depois que a nota fiscal for gerada
     e autorizada, não é mais possível excluir, só cancelar a nota.
 </p>
 <div class="flex flex-wrap gap-2 mb-4">
-    <a href="/vendas/{{ venda.id }}" class="bg-slate-200 text-slate-800 px-4 py-2 rounded">Voltar</a>
+    <a href="/vendas/{{ venda.id }}" class="btn btn-claro btn-g">Voltar</a>
     <form method="post" action="/vendas/{{ venda.id }}/nota/emitir">
-        <button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded font-semibold">Gerar Cupom Fiscal</button>
+        <button type="submit" class="btn btn-ok btn-g">Gerar Cupom Fiscal</button>
     </form>
 </div>
-<p class="text-sm text-slate-500 mb-3">
+<p class="text-slate-600 mb-3">
     Depois de gerar, o cupom já abre sozinho numa aba nova, pronto pra imprimir. Se o navegador bloquear a
     aba, é só clicar em "Imprimir cupom" na tela seguinte.
 </p>
@@ -111,10 +115,10 @@
     <summary class="cursor-pointer text-slate-600 underline">Já emiti essa nota por fora e só quero registrar a chave de acesso</summary>
     <form method="post" action="/vendas/{{ venda.id }}/nota/marcar-manual" class="flex flex-wrap gap-2 items-end mt-2">
         <div>
-            <label for="chave_acesso" class="block text-sm">Chave de acesso da nota (opcional)</label>
+            <label for="chave_acesso">Chave de acesso da nota (opcional)</label>
             <input type="text" id="chave_acesso" name="chave_acesso" maxlength="44" class="border rounded px-3 py-2 w-full sm:w-72">
         </div>
-        <button type="submit" class="bg-slate-700 text-white px-4 py-2 rounded">Marcar nota como emitida</button>
+        <button type="submit" class="btn btn-claro">Marcar nota como emitida</button>
     </form>
 </details>
 {% else %}
@@ -126,18 +130,19 @@
    nesse caso a nota pode ter sido autorizada de verdade na Sefaz apesar da falha ao
    consultar; não oferecemos "emitir de novo" aqui pra não arriscar duplicar a nota,
    só "Atualizar status" pra confirmar o que realmente aconteceu). #}
-<p class="mb-2">Status: <strong>{{ nota.status.value }}</strong></p>
 {% if nota.mensagem_erro %}
-<p class="text-red-600 mb-2">{{ nota.mensagem_erro }}</p>
+<p class="aviso {{ "aviso-alerta" if nota.status.value == "processando" else "aviso-erro" }}" role="alert">{{ nota.mensagem_erro }}</p>
 {% endif %}
+<div class="cartao">
 {% if nota.chave_acesso %}
-<p class="mb-2">Chave de acesso: {{ nota.chave_acesso }}</p>
-<p class="text-sm text-slate-500 mb-2">
-    Esta venda já tem uma nota fiscal com chave de acesso -- não pode mais ser excluída.
+<p class="mb-2" style="overflow-wrap: anywhere;">Chave de acesso: <strong>{{ nota.chave_acesso }}</strong></p>
+<p class="text-slate-600 mb-2">
+    {% if nota.status.value == "processando" %}Falta a resposta da Sefaz. Enquanto isso, esta venda não pode ser emitida de novo nem excluída.
+    {% else %}Esta venda já tem uma nota fiscal com chave de acesso e não pode mais ser excluída.{% endif %}
     {% if nota.status.value == "autorizada" %}Se precisar desfazer, use "Cancelar nota" abaixo.{% endif %}
 </p>
-{% if venda.cliente.email %}
-<p class="text-sm text-slate-500 mb-2">
+{% if venda.cliente.email and nota.status.value != "processando" %}
+<p class="text-slate-600 mb-2">
     {% if nota.email_enviado_em %}
     Cupom enviado por e-mail para {{ venda.cliente.email }} em {{ formatar_data_hora_local(nota.email_enviado_em) }}.
     {% else %}
@@ -147,18 +152,18 @@
 {% endif %}
 {% endif %}
 {% if nota.provedor == "manual" %}
-<p class="text-sm text-slate-600">Nota marcada manualmente como emitida.</p>
+<p class="text-slate-600">Nota marcada manualmente como emitida.</p>
 {% else %}
-<div class="flex gap-2 mt-4">
+<div class="acoes mt-4">
     <form method="post" action="/vendas/{{ venda.id }}/nota/consultar">
-        <button type="submit" class="bg-slate-700 text-white px-4 py-2 rounded">Atualizar status</button>
+        <button type="submit" class="btn {{ "btn-primario" if nota.status.value == "processando" else "btn-claro" }}">{{ "Conferir na Sefaz" if nota.status.value == "processando" else "Atualizar status" }}</button>
     </form>
-    {% if nota.url_danfe %}
-    <a href="{{ nota.url_danfe }}" target="_blank" class="bg-slate-800 text-white px-4 py-2 rounded">Imprimir cupom</a>
+    {% if nota.url_danfe and nota.status.value != "processando" %}
+    <a href="{{ nota.url_danfe }}" target="_blank" class="btn btn-primario">Imprimir cupom</a>
     {% endif %}
-    {% if venda.cliente.email %}
+    {% if venda.cliente.email and nota.status.value != "processando" %}
     <form method="post" action="/vendas/{{ venda.id }}/nota/reenviar-email" data-confirm-mensagem="Reenviar o cupom fiscal por e-mail para {{ venda.cliente.email }}?">
-        <button type="submit" class="bg-slate-700 text-white px-4 py-2 rounded">{{ "Reenviar e-mail" if nota.email_enviado_em else "Enviar por e-mail" }}</button>
+        <button type="submit" class="btn btn-claro">{{ "Reenviar e-mail" if nota.email_enviado_em else "Enviar por e-mail" }}</button>
     </form>
     {% endif %}
 </div>
@@ -168,19 +173,22 @@
     <summary class="cursor-pointer text-red-700 underline">Cancelar esta nota fiscal</summary>
     <form method="post" action="/vendas/{{ venda.id }}/nota/cancelar" class="mt-2 max-w-xl space-y-2"
           data-confirm-mensagem="Cancelar esta nota fiscal? Isso avisa a Sefaz e não pode ser desfeito. Só funciona dentro do prazo que a Sefaz permite.">
-        <label for="motivo_cancelamento" class="block text-sm font-medium">Motivo do cancelamento (mínimo 15 letras)</label>
+        <label for="motivo_cancelamento">Motivo do cancelamento (mínimo 15 letras)</label>
         <input type="text" id="motivo_cancelamento" name="motivo" required minlength="15" maxlength="255"
                value="Cancelamento solicitado pelo estabelecimento" class="w-full border rounded px-3 py-2">
-        <button type="submit" class="bg-red-700 text-white px-4 py-2 rounded">Cancelar nota</button>
+        <button type="submit" class="btn btn-perigo">Cancelar nota</button>
     </form>
 </details>
 {% elif nota.status.value == "cancelada" %}
-<div class="mt-4 border rounded p-3 text-sm border-red-300 bg-red-50 text-brand-900 space-y-1">
+<div class="aviso aviso-alerta mt-4">
+    <div>
     <p class="font-bold">Nota cancelada na Sefaz{% if nota.cancelada_em %} em {{ formatar_data_hora_local(nota.cancelada_em) }}{% endif %}.</p>
     {% if nota.protocolo_cancelamento %}<p>Protocolo do cancelamento: {{ nota.protocolo_cancelamento }}</p>{% endif %}
     {% if nota.motivo_cancelamento %}<p>Motivo: {{ nota.motivo_cancelamento }}</p>{% endif %}
+    </div>
 </div>
 {% endif %}
 {% endif %}
+</div>
 {% endif %}
 {% endblock %}

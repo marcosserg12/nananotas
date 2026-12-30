@@ -1,54 +1,58 @@
 {% extends "base.html" %}
 {% block title %}Notas Fiscais - Nana Lanches{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-4">Notas Fiscais</h1>
+{% import "_ui.html" as ui %}
 
-<form method="get" action="/vendas/notas" class="bg-white p-4 rounded shadow mb-4 flex flex-wrap gap-2 items-end">
+<div class="topo"><h1>Notas Fiscais</h1></div>
+
+<form method="get" action="/vendas/notas" class="cartao mb-4 flex flex-wrap gap-3 items-end">
     <div>
-        <label for="filtro_cliente" class="block text-sm">Cliente</label>
+        <label for="filtro_cliente">Cliente</label>
         <input type="text" id="filtro_cliente" name="cliente" value="{{ filtro_cliente }}" placeholder="Nome do cliente" class="border rounded px-3 py-2">
     </div>
     <div>
-        <label for="filtro_data" class="block text-sm">Data</label>
+        <label for="filtro_data">Data</label>
         <input type="date" id="filtro_data" name="data" value="{{ filtro_data }}" class="border rounded px-3 py-2">
     </div>
-    <button type="submit" class="bg-slate-800 text-white px-4 py-2 rounded">Filtrar</button>
+    <button type="submit" class="btn btn-escuro">Filtrar</button>
     {% if filtro_cliente or filtro_data %}
-    <a href="/vendas/notas" class="text-slate-600 underline px-2 py-2">Limpar filtro</a>
+    <a href="/vendas/notas" class="btn btn-claro">Limpar filtro</a>
     {% endif %}
 </form>
 
-<div class="bg-white rounded shadow overflow-hidden tabela-scroll">
+<div class="cartao overflow-hidden tabela-scroll">
 <table class="w-full">
     <thead class="bg-slate-100 text-left">
         <tr>
-            <th class="p-2">Orçamento</th>
-            <th class="p-2">NFCe</th>
-            <th class="p-2">Data/Hora</th>
-            <th class="p-2">Cliente</th>
-            <th class="p-2">Valor</th>
-            <th class="p-2">Status</th>
-            <th class="p-2"></th>
+            <th>Orçamento</th>
+            <th>Nº da nota</th>
+            <th>Data/Hora</th>
+            <th>Cliente</th>
+            <th class="num">Valor</th>
+            <th>Status</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
         {% for nota in notas %}
         <tr class="border-t">
-            <td class="p-2" data-label="Orçamento">
+            <td data-label="Orçamento">
                 <a class="underline" href="/vendas/{{ nota.venda_id }}/nota">{{ nota.venda.numero_orcamento }}</a>
             </td>
-            <td class="p-2" data-label="NFCe">{{ nota.numero or "-" }}{% if nota.serie %} / {{ nota.serie }}{% endif %}</td>
-            <td class="p-2" data-label="Data/Hora">{{ formatar_data_hora_local(nota.autorizado_em) or "-" }}</td>
-            <td class="p-2" data-label="Cliente">{{ nota.venda.cliente.nome }}</td>
-            <td class="p-2" data-label="Valor">R$ {{ "%.2f"|format(nota.venda.valor_total) }}</td>
-            <td class="p-2" data-label="Status">{{ nota.status.value }}</td>
-            <td class="p-2" {% if nota.chave_acesso %}data-label="Ações"{% endif %}>
-                {% if nota.chave_acesso %}
-                <div class="flex flex-wrap gap-3 items-center justify-end">
-                    <a href="/vendas/{{ nota.venda_id }}/nota/danfe" target="_blank" class="text-slate-600 underline">Imprimir</a>
+            <td data-label="Nº da nota">{{ nota.numero or "-" }}</td>
+            <td data-label="Data/Hora">{{ formatar_data_hora_local(nota.autorizado_em) or "-" }}</td>
+            <td data-label="Cliente">{{ nota.venda.cliente.nome }}</td>
+            <td class="num" data-label="Valor">R$ {{ nota.venda.valor_total|reais }}</td>
+            <td data-label="Status">{{ ui.selo_nota(nota.status.value) }}</td>
+            <td {% if nota.chave_acesso %}data-label="Ações"{% endif %}>
+                {% if nota.chave_acesso and nota.status.value == "processando" %}
+                <form method="post" action="/vendas/{{ nota.venda_id }}/nota/consultar"><button type="submit" class="btn btn-p btn-claro">Conferir na Sefaz</button></form>
+                {% elif nota.chave_acesso %}
+                <div class="flex min-[1341px]:flex-col gap-2 items-stretch justify-end">
+                    <a href="/vendas/{{ nota.venda_id }}/nota/danfe" target="_blank" class="btn btn-p btn-claro">Imprimir</a>
                     {% if nota.venda.cliente.email %}
                     <form method="post" action="/vendas/{{ nota.venda_id }}/nota/reenviar-email" data-confirm-mensagem="Reenviar o cupom fiscal por e-mail para {{ nota.venda.cliente.email }}?">
-                        <button type="submit" class="text-slate-600 underline">{{ "Reenviar e-mail" if nota.email_enviado_em else "Enviar e-mail" }}</button>
+                        <button type="submit" class="btn btn-p btn-claro w-full">{{ "Reenviar" if nota.email_enviado_em else "E-mail" }}</button>
                     </form>
                     {% endif %}
                 </div>
@@ -58,7 +62,7 @@
         {% endfor %}
         {% if not notas %}
         <tr class="border-t">
-            <td class="p-2 text-slate-500" colspan="7">
+            <td class="text-slate-600" colspan="7">
                 {% if filtro_cliente or filtro_data %}
                 Nenhuma nota fiscal encontrada para esse filtro.
                 {% else %}

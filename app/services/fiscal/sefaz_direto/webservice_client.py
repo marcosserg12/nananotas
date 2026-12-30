@@ -211,6 +211,12 @@ def _cabecalhos_soap(namespace: str, operacao: str) -> dict:
     }
 
 
+class _ErroAntesDoEnvio(str):
+    """Mensagem de erro de um envio que com certeza não chegou à Sefaz (sem
+    certificado ou sem conexão). Nos outros erros (ex.: resposta que não veio
+    a tempo) a nota pode ter sido autorizada."""
+
+
 def _postar_envelope(
     url: str, xml_dados: str, namespace: str, operacao: str
 ) -> tuple[httpx.Response | None, str | None]:
@@ -218,7 +224,7 @@ def _postar_envelope(
     try:
         contexto = _contexto_tls_com_certificado_cliente()
     except Exception as exc:  # noqa: BLE001 -- nunca deixar erro de certificado propagar sem tratamento
-        return None, f"Falha ao carregar o certificado para autenticar na Sefaz: {exc}"
+        return None, _ErroAntesDoEnvio(f"Falha ao carregar o certificado para autenticar na Sefaz: {exc}")
 
     try:
         response = httpx.post(
@@ -228,6 +234,8 @@ def _postar_envelope(
             timeout=_TIMEOUT_PADRAO_SEGUNDOS,
             verify=contexto,
         )
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        return None, _ErroAntesDoEnvio(f"Falha de comunicação com a Sefaz: {exc}")
     except httpx.HTTPError as exc:
         return None, f"Falha de comunicação com a Sefaz: {exc}"
     return response, None
@@ -307,14 +315,16 @@ def autorizar(xml_assinado: str, ambiente: str = "homologacao") -> dict:
     """Envia o XML assinado da NFC-e para autorização, envolto no envelope
     `enviNFe` obrigatório (lote síncrono de 1 nota -- ver `_montar_envi_nfe`).
 
-    Retorna um dict com `status` em {"autorizado", "rejeitado", "erro"},
-    `protocolo`, `chave_acesso` e `mensagem`.
+    Retorna um dict com `status` em {"autorizado", "rejeitado", "nao_enviado",
+    "erro"}, `protocolo`, `chave_acesso` e `mensagem`. "erro" quer dizer que
+    não se sabe se a nota foi autorizada; "nao_enviado", que ela nem saiu.
     """
     url = ENDPOINTS[ambiente]["autorizacao"]
     envi_nfe = _montar_envi_nfe(xml_assinado, _gerar_id_lote())
     response, erro = _postar_envelope(url, envi_nfe, _NAMESPACE_AUTORIZACAO, _OPERACAO_AUTORIZACAO)
     if erro:
-        return {"status": "erro", "protocolo": None, "chave_acesso": None, "mensagem": erro}
+        status = "nao_enviado" if isinstance(erro, _ErroAntesDoEnvio) else "erro"
+        return {"status": status, "protocolo": None, "chave_acesso": None, "mensagem": erro}
 
     raiz, erro_parse = _parsear_resposta(response.text)
     if erro_parse:

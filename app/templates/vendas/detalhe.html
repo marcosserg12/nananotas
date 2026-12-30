@@ -1,18 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Orçamento {{ venda.numero_orcamento }} - Nana Lanches{% endblock %}
+{% block botao_flutuante %}{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-1">Orçamento nº {{ venda.numero_orcamento }}</h1>
-<p class="text-slate-600 mb-4">Cliente: {{ venda.cliente.nome }} — Status: {{ venda.status.value }}</p>
+<div class="topo"><div>
+<h1>Orçamento nº {{ venda.numero_orcamento }}</h1>
+<p>Cliente: <strong>{{ venda.cliente.nome }}</strong></p>
+</div>
+<span class="selo selo-{{ {"orcamento": "alerta", "pago": "ok"}.get(venda.status.value, "neutro") }}">{{ {"orcamento": "Em edição", "pago": "Pago", "cancelado": "Cancelado"}[venda.status.value] }}</span>
+</div>
 
 {% if venda.status.value == "orcamento" %}
-<div class="bg-white p-4 rounded shadow mb-4" style="border-left: .35rem solid #C8102E;">
-    <h2 class="font-semibold mb-1">Montar pelo valor</h2>
-    <p class="text-sm text-slate-600 mb-3">
+<div class="cartao mb-4">
+    <h2 class="mb-1">Montar pelo valor</h2>
+    <p class="text-slate-600 mb-3">
         Digite o valor total e o sistema escolhe os produtos para fechar exatamente esse valor.
         Não gostou da combinação? É só gerar de novo.
     </p>
     {% if erro %}
-    <p class="bg-red-700 text-white px-3 py-2 rounded mb-3">{{ erro }}</p>
+    <p class="aviso aviso-erro" role="alert">{{ erro }}</p>
     {% endif %}
     {% if gerador_disponivel == 0 %}
     <p class="text-sm text-amber-700 mb-3">
@@ -20,7 +25,7 @@
         <a href="/produtos/gerador" class="underline">Produtos &gt; Gerador de valor</a>.
     </p>
     {% elif gerador_sem_faixa %}
-    <p class="text-sm text-slate-500 mb-3">
+    <p class="text-slate-600 mb-3">
         {{ gerador_sem_faixa }} produto{{ "s" if gerador_sem_faixa > 1 else "" }} sem faixa de preço não entra{{ "m" if gerador_sem_faixa > 1 else "" }} no gerador.
         <a href="/produtos/gerador" class="underline">Configurar</a>
     </p>
@@ -28,45 +33,45 @@
     <form id="form_gerar_itens" method="post" action="/vendas/{{ venda.id }}/gerar-itens" data-sair-intencional>
         <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
             <div class="flex-1">
-                <label for="valor_total" class="block text-sm mb-1">Valor total (R$)</label>
+                <label for="valor_total">Valor total (R$)</label>
                 <input type="text" id="valor_total" name="valor_total" value="{{ valor_digitado }}" inputmode="decimal" required placeholder="Ex.: 140,00"
                        autocomplete="off" class="border rounded px-3 py-2 w-full">
             </div>
-            <button type="submit" class="bg-brand-500 text-white px-4 py-2.5 rounded font-bold w-full sm:w-auto">Gerar produtos</button>
+            <button type="submit" class="btn btn-primario w-full sm:w-auto">Gerar produtos</button>
         </div>
 
         <details class="mt-4" {{ "open" if erro and linhas_gerador else "" }}>
             <summary class="cursor-pointer text-slate-700 underline">Ajustar produtos e preços só desta nota</summary>
-            <p class="text-sm text-slate-500 mt-2 mb-2">
+            <p class="text-slate-600 mt-2 mb-2">
                 Já vem preenchido com o padrão de cada produto. Mude o que quiser: vale só para esta nota.
-                Cada chance é independente -- não precisa somar 100%.
+                Cada chance é independente, não precisa somar 100%.
                 Deixe o preço mínimo e máximo <strong>em branco</strong> para não usar o produto nesta nota.
             </p>
             <div class="rounded overflow-hidden tabela-scroll" style="border: 1px solid #EDEBE9;">
             <table class="w-full" id="tabela_gerador_nota">
                 <thead class="bg-slate-100 text-left">
                     <tr>
-                        <th class="p-2">Produto</th>
-                        <th class="p-2">Chance (%)</th>
-                        <th class="p-2">Preço mínimo</th>
-                        <th class="p-2">Preço máximo</th>
+                        <th>Produto</th>
+                        <th>Chance (%)</th>
+                        <th>Preço mínimo</th>
+                        <th>Preço máximo</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for linha in linhas_gerador %}
                     <tr class="border-t">
-                        <td class="p-2 font-medium" data-label="Produto">{{ linha.produto.nome }}</td>
-                        <td class="p-2" data-label="Chance (%)">
+                        <td class="font-medium" data-label="Produto">{{ linha.produto.nome }}</td>
+                        <td data-label="Chance (%)">
                             <label for="chance_{{ linha.produto.id }}" class="sr-only">Chance de {{ linha.produto.nome }} (%)</label>
                             <input type="text" inputmode="numeric" id="chance_{{ linha.produto.id }}" name="chance_{{ linha.produto.id }}" value="{{ linha.chance }}"
                                    data-campo-chance class="border rounded px-3 py-2 w-full sm:w-24">
                         </td>
-                        <td class="p-2" data-label="Preço mínimo">
+                        <td data-label="Preço mínimo">
                             <label for="min_{{ linha.produto.id }}" class="sr-only">Preço mínimo de {{ linha.produto.nome }}</label>
                             <input type="text" inputmode="decimal" id="min_{{ linha.produto.id }}" name="min_{{ linha.produto.id }}" value="{{ linha.preco_min }}"
                                    class="border rounded px-3 py-2 w-full sm:w-28">
                         </td>
-                        <td class="p-2" data-label="Preço máximo">
+                        <td data-label="Preço máximo">
                             <label for="max_{{ linha.produto.id }}" class="sr-only">Preço máximo de {{ linha.produto.nome }}</label>
                             <input type="text" inputmode="decimal" id="max_{{ linha.produto.id }}" name="max_{{ linha.produto.id }}" value="{{ linha.preco_max }}"
                                    class="border rounded px-3 py-2 w-full sm:w-28">
@@ -89,12 +94,15 @@
 </script>
 {% endif %}
 
-<div class="bg-white p-4 rounded shadow mb-4 relative">
-    <h2 class="font-semibold mb-3">Adicionar produto</h2>
+{% if nota_emitida %}
+<p class="aviso aviso-alerta">Esta venda já tem nota fiscal, então os produtos não podem mais ser alterados.</p>
+{% else %}
+<div class="cartao mb-4 relative">
+    <h2 class="mb-3">Adicionar produto</h2>
     <form hx-post="/vendas/{{ venda.id }}/itens" hx-target="#itens-venda" hx-swap="outerHTML"
-          class="grid grid-cols-1 sm:grid-cols-[2fr_110px_150px_auto] gap-3 items-end">
+          class="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-[2fr_130px_170px_auto] gap-3 items-end">
         <div>
-            <label for="produto_texto" class="block text-sm mb-1">Produto</label>
+            <label for="produto_texto">Produto</label>
             <input type="text" id="produto_texto" list="produtos_datalist" placeholder="Código ou nome do produto..."
                    autocomplete="off" class="border rounded px-3 py-2 w-full" oninput="selecionarProdutoPorTexto(this.value)">
             <datalist id="produtos_datalist">
@@ -105,26 +113,33 @@
             <input type="hidden" name="produto_id" id="produto_id">
         </div>
         <div>
-            <label for="quantidade" class="block text-sm mb-1">Quantidade</label>
+            <label for="quantidade">Quantidade</label>
             <input type="text" id="quantidade" name="quantidade" value="1" class="border rounded px-3 py-2 w-full">
         </div>
         <div>
-            <label for="preco_unitario_input" class="block text-sm mb-1">Preço unitário</label>
-            <input type="text" id="preco_unitario_input" name="preco_unitario" placeholder="Preço de cadastro" class="border rounded px-3 py-2 w-full">
+            <label for="preco_unitario_input">Preço unitário</label>
+            <input type="text" id="preco_unitario_input" name="preco_unitario" placeholder="Do cadastro" inputmode="decimal" class="border rounded px-3 py-2 w-full">
         </div>
-        <button type="submit" class="bg-slate-800 text-white px-4 py-2.5 rounded font-medium w-full sm:w-auto">Adicionar</button>
+        <button type="submit" class="btn btn-escuro w-full min-[1200px]:w-auto">Adicionar</button>
     </form>
+    <p id="erro_item" class="aviso aviso-erro mt-3" style="margin-bottom: 0;" role="alert" hidden></p>
 </div>
+{% endif %}
 
 {% include "vendas/_itens.html" %}
 
-{% if venda.status.value == "orcamento" %}
+{% if venda.status.value == "orcamento" and venda.forma_pagamento %}
+<div class="acoes mt-4">
+    <a href="/vendas/maquininha/conferir" data-sair-intencional class="btn btn-ok btn-g">Voltar para a conferência</a>
+    {% if venda.valor_pago %}<p>Valor do comprovante: <strong>R$ {{ venda.valor_pago|reais }}</strong></p>{% endif %}
+</div>
+{% elif venda.status.value == "orcamento" %}
 <div class="flex flex-col sm:flex-row gap-2 mt-4">
-    <a href="/vendas/{{ venda.id }}/pagamento" data-sair-intencional class="text-center bg-emerald-700 text-white px-4 py-3 rounded font-bold text-lg">
+    <a href="/vendas/{{ venda.id }}/pagamento" data-sair-intencional class="btn btn-ok btn-g">
         Ir para pagamento
     </a>
     <form method="post" action="/vendas/{{ venda.id }}/excluir" data-confirm-mensagem="Excluir este orçamento? Essa ação não pode ser desfeita." data-sair-intencional>
-        <button type="submit" class="w-full bg-red-700 text-white px-4 py-3 rounded font-medium">Excluir orçamento</button>
+        <button type="submit" class="btn btn-perigo btn-g w-full">Excluir orçamento</button>
     </form>
 </div>
 <script>
@@ -172,11 +187,26 @@
     })();
 </script>
 {% else %}
-<a href="/vendas/{{ venda.id }}/nota" class="block text-center mt-4 bg-emerald-700 text-white px-4 py-3 rounded font-bold text-lg">
+<a href="/vendas/{{ venda.id }}/nota" class="btn btn-ok btn-g mt-4">
     Ver nota fiscal
 </a>
 {% endif %}
 <script>
+    // O htmx ignora respostas de erro: sem isto, clicar em "Adicionar" com um
+    // valor errado não mostrava nada na tela.
+    document.body.addEventListener("htmx:responseError", function (evento) {
+        var aviso = document.getElementById("erro_item");
+        if (!aviso) return;
+        var mensagem = "Não foi possível adicionar. Confira os campos e tente de novo.";
+        try { mensagem = JSON.parse(evento.detail.xhr.responseText).detail || mensagem; } catch (e) {}
+        aviso.textContent = mensagem;
+        aviso.hidden = false;
+    });
+    document.body.addEventListener("htmx:afterSwap", function () {
+        var aviso = document.getElementById("erro_item");
+        if (aviso) aviso.hidden = true;
+    });
+
     var PRODUTOS = {{ produtos_json|safe }};
 
     function obterTokenCodigo(texto) {

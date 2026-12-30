@@ -1,0 +1,29 @@
+{# Peças visuais repetidas entre telas. #}
+{% macro selo_nota(status) -%}
+{% set cores = {"autorizada": "ok", "rejeitada": "erro", "cancelada": "neutro", "processando": "alerta"} -%}
+<span class="selo selo-{{ cores.get(status, 'neutro') }}">{{ "Conferir" if status == "processando" else status }}</span>
+{%- endmacro %}
+
+{% macro aviso_certificado(certificado) -%}
+{% if not certificado.existe or certificado.erro_leitura or certificado.situacao == "vencido" %}
+<div class="aviso aviso-erro" role="alert">
+    <div>
+        <strong>
+            {% if certificado.situacao == "vencido" %}O certificado digital venceu em {{ certificado.valido_ate }}.
+            {% elif certificado.existe %}Não foi possível abrir o certificado digital.
+            {% else %}Nenhum certificado digital cadastrado.{% endif %}
+        </strong>
+        Não é possível emitir notas até enviar um certificado válido.
+    </div>
+    <a href="/configuracoes" class="btn btn-claro">Enviar certificado</a>
+</div>
+{% elif certificado.situacao == "vencendo" %}
+<div class="aviso aviso-alerta" role="status">
+    <div>
+        <strong>O certificado digital vence em {{ certificado.valido_ate }}{% if certificado.dias_restantes %} ({{ certificado.dias_restantes }} dia{{ "s" if certificado.dias_restantes > 1 else "" }}){% else %} (menos de 1 dia){% endif %}.</strong>
+        Renove e envie o arquivo novo antes disso para não parar de emitir notas.
+    </div>
+    <a href="/configuracoes" class="btn btn-claro">Trocar certificado</a>
+</div>
+{% endif %}
+{%- endmacro %}

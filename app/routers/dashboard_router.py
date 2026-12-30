@@ -2,16 +2,16 @@ import json
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
 from app.models.usuario import Usuario
-from app.services import dashboard_service
+from app.models.venda import StatusVenda
+from app.services import certificado_service, dashboard_service, maquininha_service, vendas_service
+from app.templating import templates
 
 router = APIRouter()
-templates = Jinja2Templates(directory="app/templates")
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -29,7 +29,11 @@ def painel(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
         {
             "request": request,
             "usuario": usuario,
+            "certificado": certificado_service.info_certificado_atual(),
             "vendas": vendas,
+            "vendas_sem_nota": sum(v.status == StatusVenda.PAGO for v in vendas_service.listar_orcamentos(db)),
+            "notas_para_conferir": dashboard_service.notas_para_conferir(db),
+            "vendas_para_conferir": len(maquininha_service.listar_para_conferir(db)),
             "total": total,
             "grafico_semana_json": json.dumps(semana),
             "grafico_meses_json": json.dumps(meses),

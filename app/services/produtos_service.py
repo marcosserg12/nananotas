@@ -1,3 +1,4 @@
+import unicodedata
 from collections.abc import Mapping
 from decimal import Decimal
 
@@ -66,8 +67,8 @@ def linhas_config_gerador(produtos: list[Produto], digitado: dict[int, dict] | N
         else:
             valores = {
                 "chance": str(produto.gerador_chance),
-                "preco_min": f"{produto.gerador_preco_min:.2f}" if produto.gerador_preco_min is not None else "",
-                "preco_max": f"{produto.gerador_preco_max:.2f}" if produto.gerador_preco_max is not None else "",
+                "preco_min": f"{produto.gerador_preco_min:.2f}".replace(".", ",") if produto.gerador_preco_min is not None else "",
+                "preco_max": f"{produto.gerador_preco_max:.2f}".replace(".", ",") if produto.gerador_preco_max is not None else "",
             }
         linhas.append({"produto": produto, **valores})
     return linhas
@@ -123,6 +124,16 @@ def _com_faixa_do_gerador(consulta):
 
 def listar_candidatos_gerador(db: Session) -> list[Produto]:
     return _com_faixa_do_gerador(db.query(Produto)).order_by(Produto.nome).all()
+
+
+def produto_refeicao(db: Session) -> Produto | None:
+    """O produto genérico "Refeição" / "Refeições diversas" do cadastro, usado
+    pra lançar o valor cheio do comprovante numa linha só."""
+    for produto in listar_produtos_ativos(db):
+        nome = unicodedata.normalize("NFKD", produto.nome).encode("ascii", "ignore").decode().lower()
+        if nome.strip().startswith("refeic"):
+            return produto
+    return None
 
 
 def contar_produtos_sem_faixa_do_gerador(db: Session) -> int:

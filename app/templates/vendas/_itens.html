@@ -1,32 +1,38 @@
-<div id="itens-venda" class="bg-white rounded shadow overflow-hidden tabela-scroll">
+<div id="itens-venda" class="cartao overflow-hidden tabela-scroll">
 <table class="w-full">
     <thead class="bg-slate-100 text-left">
         <tr>
-            <th class="p-2">Produto</th>
-            <th class="p-2">Qtd</th>
-            <th class="p-2">Preço unit.</th>
-            <th class="p-2">Total</th>
-            <th class="p-2"></th>
+            <th>Produto</th>
+            <th>Qtd</th>
+            <th class="num">Preço unit.</th>
+            <th class="num">Total</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
         {% for item in venda.itens %}
         <tr class="border-t">
-            <td class="p-2" data-label="Produto">{{ item.produto.nome }}</td>
-            <td class="p-2" data-label="Qtd">{{ formatar_quantidade(item.quantidade) }}</td>
-            <td class="p-2" data-label="Preço unit.">R$ {{ "%.2f"|format(item.preco_unitario) }}</td>
-            <td class="p-2" data-label="Total">R$ {{ "%.2f"|format(item.quantidade * item.preco_unitario) }}</td>
-            <td class="p-2" data-label="Ações">
+            <td class="font-semibold" data-label="Produto">{{ item.produto.nome }}</td>
+            <td data-label="Qtd">{{ formatar_quantidade(item.quantidade) }}</td>
+            <td class="num" data-label="Preço unit.">R$ {{ item.preco_unitario|reais }}</td>
+            <td class="num" data-label="Total">R$ {{ (item.quantidade * item.preco_unitario)|reais }}</td>
+            <td data-label="Ações" style="text-align: right;">
+                {% if not nota_emitida %}
                 <button hx-post="/vendas/itens/{{ item.id }}/remover" hx-target="#itens-venda" hx-swap="outerHTML"
-                        class="text-red-600 underline">Remover</button>
+                        class="btn btn-p btn-perigo">Remover</button>
+                {% endif %}
             </td>
         </tr>
         {% endfor %}
     </tbody>
+    {% if not venda.itens %}
+    <caption class="p-4 text-slate-600" style="caption-side: bottom;">Nenhum produto ainda.</caption>
+    {% endif %}
     <tfoot>
-        <tr class="border-t font-bold">
-            <td class="p-2" colspan="3">Total</td>
-            <td class="p-2" colspan="2">R$ {{ "%.2f"|format(venda.valor_total) }}</td>
+        <tr class="border-t font-bold text-xl bg-slate-50">
+            <td colspan="3" class="hidden sm:table-cell">Total</td>
+            <td class="num" data-label="Total da venda">R$ {{ venda.valor_total|reais }}</td>
+            <td class="hidden sm:table-cell"></td>
         </tr>
     </tfoot>
 </table>

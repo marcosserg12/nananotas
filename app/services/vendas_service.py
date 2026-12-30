@@ -8,6 +8,7 @@ from app.models.nota_fiscal import NotaFiscal
 from app.models.produto import Produto
 from app.models.venda import StatusVenda, Venda, VendaItem
 from app.services import gerador_itens_service, produtos_service
+from app.services.fiscal.sefaz_direto.numeracao import registrar_falha_apos_reserva
 
 
 def proximo_numero_orcamento(db: Session) -> int:
@@ -41,6 +42,7 @@ def adicionar_item(
     venda = db.get(Venda, venda_id)
     if venda is None:
         raise ValueError("Venda não encontrada")
+    _exigir_sem_nota(db, venda_id)
     produto = db.get(Produto, produto_id)
     if produto is None:
         raise ValueError("Produto não encontrado")
@@ -113,26 +115,44 @@ def gerar_itens_por_valor(
     if valor_total <= 0:
         raise ValueError("Informe um valor maior que zero")
 
-    candidatos = _candidatos_do_gerador(db, configs)
-    total_centavos = int((valor_total * 100).to_integral_value())
-    itens_gerados = gerador_itens_service.montar_itens(total_centavos, candidatos, rng)
+    return gravar_itens_gerados(db, venda, sortear_itens(db, valor_total, rng, configs))
 
+
+def sortear_itens(
+    db: Session, valor_total: Decimal, rng: random.Random | None = None, configs: list[dict] | None = None
+) -> list[gerador_itens_service.ItemGerado]:
+    candidatos = _candidatos_do_gerador(db, configs)
+    return gerador_itens_service.montar_itens(int((valor_total * 100).to_integral_value()), candidatos, rng)
+
+
+def gravar_itens_gerados(db: Session, venda: Venda, itens_gerados: list[gerador_itens_service.ItemGerado]) -> Venda:
+    """Troca todos os itens da venda pelos sorteados."""
     for item in list(venda.itens):
         db.delete(item)
     db.flush()
     for gerado in itens_gerados:
         db.add(
             VendaItem(
-                venda_id=venda_id,
+                venda_id=venda.id,
                 produto_id=gerado.produto_id,
                 quantidade=Decimal(gerado.quantidade),
                 preco_unitario=Decimal(gerado.preco_unitario) / Decimal(100),
             )
         )
     db.commit()
-    recalcular_total(db, venda_id)
+    recalcular_total(db, venda.id)
     db.refresh(venda)
     return venda
+
+
+def tem_nota_emitida(db: Session, venda_id: int) -> bool:
+    nota = db.query(NotaFiscal).filter(NotaFiscal.venda_id == venda_id).first()
+    return nota is not None and bool(nota.chave_acesso)
+
+
+def _exigir_sem_nota(db: Session, venda_id: int) -> None:
+    if tem_nota_emitida(db, venda_id):
+        raise ValueError("Esta venda já tem nota fiscal -- os produtos não podem mais ser alterados")
 
 
 def remover_item(db: Session, item_id: int) -> None:
@@ -140,6 +160,7 @@ def remover_item(db: Session, item_id: int) -> None:
     if item is None:
         raise ValueError("Item não encontrado")
     venda_id = item.venda_id
+    _exigir_sem_nota(db, venda_id)
     db.delete(item)
     db.commit()
     recalcular_total(db, venda_id)
@@ -163,6 +184,12 @@ def cancelar_venda(db: Session, venda_id: int) -> Venda:
         raise ValueError(
             "Esta venda já tem uma nota fiscal com chave de acesso -- cancele a nota fiscal primeiro, não a venda"
         )
+
+    if nota is not None and nota.numero:
+        # Número preso a uma tentativa que não chegou na Sefaz: sem a venda, ele
+        # nunca mais será usado e precisa ser inutilizado.
+        registrar_falha_apos_reserva(db, int(nota.serie), int(nota.numero))
+        nota.numero = nota.serie = None
 
     if venda.status == StatusVenda.PAGO:
         for item in venda.itens:

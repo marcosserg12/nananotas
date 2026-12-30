@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.models.nota_fiscal import NotaFiscal, StatusNota
 from app.models.venda import StatusVenda, Venda
 
 # Brasilia is a fixed UTC-3 offset (Brazil abolished DST nationally in 2019),
@@ -37,6 +38,15 @@ def vendas_do_dia(db: Session, dia: date | None = None) -> list[Venda]:
         .filter(Venda.status == StatusVenda.PAGO)
         .order_by(Venda.data_venda.desc())
         .all()
+    )
+
+
+def notas_para_conferir(db: Session) -> int:
+    """Notas enviadas que ficaram sem resposta da Sefaz."""
+    return (
+        db.query(NotaFiscal)
+        .filter(NotaFiscal.status == StatusNota.PROCESSANDO, NotaFiscal.chave_acesso.isnot(None))
+        .count()
     )
 
 

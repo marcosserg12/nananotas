@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -8,9 +7,9 @@ from app.database import get_db
 from app.models.cliente import Cliente, TipoPessoa
 from app.models.usuario import Usuario
 from app.services import clientes_service, cnpj_lookup_service
+from app.templating import templates
 
 router = APIRouter(prefix="/clientes")
-templates = Jinja2Templates(directory="app/templates")
 
 
 @router.get("", response_class=HTMLResponse)

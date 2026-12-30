@@ -1,46 +1,48 @@
 {% extends "base.html" %}
 {% block title %}Gerador de valor - Nana Lanches{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-1">Gerador de valor</h1>
-<p class="text-slate-600 mb-4 max-w-3xl">
+<div class="topo"><div>
+<h1>Gerador de valor</h1>
+<p class="max-w-3xl">
     No orçamento, ao digitar o valor total (ex.: R$ 140,00), o sistema escolhe produtos desta lista para fechar
     exatamente esse valor. Defina, para cada produto, a <strong>chance de aparecer</strong> e a
     <strong>faixa de preço</strong> em que ele costuma ser vendido.
 </p>
+</div></div>
 
 {% if request.query_params.get("salvo") %}
-<p class="bg-emerald-700 text-white px-4 py-3 rounded mb-4">Configuração salva.</p>
+<p class="aviso aviso-ok" role="status">Configuração salva.</p>
 {% endif %}
 {% if erro %}
-<p class="bg-red-700 text-white px-4 py-3 rounded mb-4">{{ erro }}</p>
+<p class="aviso aviso-erro" role="alert">{{ erro }}</p>
 {% endif %}
 
 <form method="post" action="/produtos/gerador" id="form_gerador_padrao">
-    <div class="bg-white rounded shadow overflow-hidden mb-4 tabela-scroll">
+    <div class="cartao overflow-hidden mb-4 tabela-scroll">
     <table class="w-full" id="tabela_gerador_padrao">
         <thead class="bg-slate-100 text-left">
             <tr>
-                <th class="p-2">Produto</th>
-                <th class="p-2">Chance de aparecer (%)</th>
-                <th class="p-2">Preço mínimo (R$)</th>
-                <th class="p-2">Preço máximo (R$)</th>
+                <th>Produto</th>
+                <th>Chance de aparecer (%)</th>
+                <th>Preço mínimo (R$)</th>
+                <th>Preço máximo (R$)</th>
             </tr>
         </thead>
         <tbody>
             {% for linha in linhas %}
             <tr class="border-t">
-                <td class="p-2 font-medium" data-label="Produto">{{ linha.produto.codigo_interno }} - {{ linha.produto.nome }}</td>
-                <td class="p-2" data-label="Chance (%)">
+                <td class="font-medium" data-label="Produto">{{ linha.produto.codigo_interno }} - {{ linha.produto.nome }}</td>
+                <td data-label="Chance (%)">
                     <label for="chance_{{ linha.produto.id }}" class="sr-only">Chance de aparecer de {{ linha.produto.nome }} (%)</label>
                     <input type="text" inputmode="numeric" id="chance_{{ linha.produto.id }}" name="chance_{{ linha.produto.id }}" value="{{ linha.chance }}"
                            data-campo-chance class="border rounded px-3 py-2 w-full sm:w-28">
                 </td>
-                <td class="p-2" data-label="Preço mínimo">
+                <td data-label="Preço mínimo">
                     <label for="min_{{ linha.produto.id }}" class="sr-only">Preço mínimo de {{ linha.produto.nome }}</label>
                     <input type="text" inputmode="decimal" id="min_{{ linha.produto.id }}" name="min_{{ linha.produto.id }}" value="{{ linha.preco_min }}" placeholder="Ex.: 30,00"
                            class="border rounded px-3 py-2 w-full sm:w-32">
                 </td>
-                <td class="p-2" data-label="Preço máximo">
+                <td data-label="Preço máximo">
                     <label for="max_{{ linha.produto.id }}" class="sr-only">Preço máximo de {{ linha.produto.nome }}</label>
                     <input type="text" inputmode="decimal" id="max_{{ linha.produto.id }}" name="max_{{ linha.produto.id }}" value="{{ linha.preco_max }}" placeholder="Ex.: 45,00"
                            class="border rounded px-3 py-2 w-full sm:w-32">
@@ -49,7 +51,7 @@
             {% endfor %}
             {% if not linhas %}
             <tr class="border-t">
-                <td class="p-2 text-slate-500" colspan="4">Nenhum produto ativo cadastrado.</td>
+                <td class="text-slate-600" colspan="4">Nenhum produto ativo cadastrado.</td>
             </tr>
             {% endif %}
         </tbody>
@@ -58,13 +60,13 @@
 
     <p class="mb-4"><span data-total-chance>Total: 0%</span></p>
 
-    <ul class="text-sm text-slate-600 mb-4 max-w-3xl list-disc pl-5 space-y-1">
-        <li><strong>Chance:</strong> cada produto é independente -- não precisa somar 100%. Se a soma passar de 100%, o campo acima avisa (não trava nada).</li>
+    <ul class="text-slate-600 mb-4 max-w-3xl list-disc pl-5 space-y-1">
+        <li><strong>Chance:</strong> cada produto é independente, não precisa somar 100%. Se a soma passar de 100%, o campo acima avisa (não trava nada).</li>
         <li><strong>Preço:</strong> em cada venda, o sistema escolhe um preço entre o mínimo e o máximo. Quanto maior a diferença entre eles, mais fácil é fechar o valor exato.</li>
         <li>Deixe o preço mínimo e o máximo <strong>em branco</strong> para o produto <strong>não</strong> entrar no gerador.</li>
     </ul>
 
-    <button type="submit" class="bg-brand-500 text-white px-6 py-3 rounded font-bold text-lg">Salvar configuração</button>
+    <button type="submit" class="btn btn-primario btn-g">Salvar configuração</button>
 </form>
 <script>
     ativarAvisoDeChance(document.getElementById("form_gerador_padrao"));

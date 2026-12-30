@@ -8,7 +8,10 @@ Sistema de vendas para uma lanchonete em Brasília: venda no balcão (inclusive 
 - **Cancelamento na Sefaz:** evento 110111 montado, assinado e enviado pelo próprio sistema. A nota só é marcada como cancelada quando a Sefaz aceita.
 - **Provedores fiscais intercambiáveis:** `app/services/fiscal/base.py` define a interface `FiscalProvider` (emitir, consultar, cancelar). A integração com a Focus NFe e a emissão direta (`sefaz_direto/`) são duas implementações dela.
 - **Falha não perde venda:** nota rejeitada vai para a lista de "vendas pendentes de nota fiscal", para nova tentativa.
-- **430 testes automatizados** (pytest + respx), com SQLite em memória e um certificado autoassinado de teste. Rodam sem banco real e sem Sefaz.
+- **Vendas da maquininha em lote:** digita-se os valores dos comprovantes por forma de pagamento e bandeira, o sistema sugere os produtos, a pessoa confere e emite uma nota por venda.
+- **Troca do certificado pela tela:** valida senha, validade e CNPJ, vale na hora (sem reiniciar) e avisa 30 dias antes do vencimento.
+- **Nunca duas notas para a mesma venda:** a chave é gravada antes do envio; sem resposta da Sefaz, a venda fica travada até a consulta confirmar se a nota saiu.
+- **493 testes automatizados** (pytest + respx), com SQLite em memória e um certificado autoassinado de teste. Rodam sem banco real e sem Sefaz.
 
 **Stack:** Python 3.12 · FastAPI · SQLAlchemy 2 + Alembic · MySQL · Jinja2 · nfelib · signxml · xhtml2pdf
 
@@ -110,6 +113,12 @@ de "vendas pendentes de nota fiscal" do painel — não existe modo de
 contingência automático (decisão consciente, ver
 `docs/superpowers/specs/2026-09-16-emissao-direta-sefaz-df-design.md`), então
 alguém precisa acompanhar essa lista e tentar de novo manualmente.
+
+## Prazo: IBS/CBS no Simples Nacional
+
+A NFC-e do Simples precisa trazer IBS/CBS a partir de **01/03/2027** (Ato Conjunto RFB/CGIBS nº 7/2026). O sistema
+ainda não preenche esses campos: faltam as alíquotas efetivas, que vêm do contador, e uma versão da `nfelib` com os
+campos da NT 2026.005 (`cAtivSN`, `gTribSN`). Detalhes no início de `xml_builder.py`.
 
 ## Rodando os testes
 
