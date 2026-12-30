@@ -40,52 +40,14 @@
             <button type="submit" class="btn btn-primario w-full sm:w-auto">Gerar produtos</button>
         </div>
 
-        <details class="mt-4" {{ "open" if erro and linhas_gerador else "" }}>
-            <summary class="cursor-pointer text-slate-700 underline">Ajustar produtos e preços só desta nota</summary>
+        <details class="mt-4 gerador" {{ "open" if erro and linhas_gerador else "" }}>
+            <summary class="btn btn-claro">Mudar produtos, chance e preços</summary>
             <p class="text-slate-600 mt-2 mb-2">
                 Já vem preenchido com o padrão de cada produto. Mude o que quiser: vale só para esta nota.
                 Cada chance é independente, não precisa somar 100%.
                 Deixe o preço mínimo e máximo <strong>em branco</strong> para não usar o produto nesta nota.
             </p>
-            <div class="rounded overflow-hidden tabela-scroll" style="border: 1px solid #EDEBE9;">
-            <table class="w-full" id="tabela_gerador_nota">
-                <thead class="bg-slate-100 text-left">
-                    <tr>
-                        <th>Produto</th>
-                        <th>Chance (%)</th>
-                        <th>Preço mínimo</th>
-                        <th>Preço máximo</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for linha in linhas_gerador %}
-                    <tr class="border-t">
-                        <td class="font-medium" data-label="Produto">{{ linha.produto.nome }}</td>
-                        <td data-label="Chance (%)">
-                            <label for="chance_{{ linha.produto.id }}" class="sr-only">Chance de {{ linha.produto.nome }} (%)</label>
-                            <input type="text" inputmode="numeric" id="chance_{{ linha.produto.id }}" name="chance_{{ linha.produto.id }}" value="{{ linha.chance }}"
-                                   data-campo-chance class="border rounded px-3 py-2 w-full sm:w-24">
-                        </td>
-                        <td data-label="Preço mínimo">
-                            <label for="min_{{ linha.produto.id }}" class="sr-only">Preço mínimo de {{ linha.produto.nome }}</label>
-                            <input type="text" inputmode="decimal" id="min_{{ linha.produto.id }}" name="min_{{ linha.produto.id }}" value="{{ linha.preco_min }}"
-                                   class="border rounded px-3 py-2 w-full sm:w-28">
-                        </td>
-                        <td data-label="Preço máximo">
-                            <label for="max_{{ linha.produto.id }}" class="sr-only">Preço máximo de {{ linha.produto.nome }}</label>
-                            <input type="text" inputmode="decimal" id="max_{{ linha.produto.id }}" name="max_{{ linha.produto.id }}" value="{{ linha.preco_max }}"
-                                   class="border rounded px-3 py-2 w-full sm:w-28">
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            </div>
-            <p class="mt-2"><span data-total-chance>Total: 0%</span></p>
-            <label class="flex items-center gap-3 mt-3 cursor-pointer">
-                <input type="checkbox" name="salvar_padrao" value="on" class="w-6 h-6 accent-red-700">
-                <span>Guardar estes valores como o novo padrão para as próximas notas</span>
-            </label>
+            {% include "vendas/_tabela_gerador.html" %}
         </details>
     </form>
 </div>
@@ -130,7 +92,7 @@
 
 {% if venda.status.value == "orcamento" and venda.forma_pagamento %}
 <div class="acoes mt-4">
-    <a href="/vendas/maquininha/conferir" data-sair-intencional class="btn btn-ok btn-g">Voltar para a conferência</a>
+    <a href="/vendas/maquininha/conferir" data-sair-intencional class="btn btn-ok btn-g">Pronto, voltar para a conferência</a>
     {% if venda.valor_pago %}<p>Valor do comprovante: <strong>R$ {{ venda.valor_pago|reais }}</strong></p>{% endif %}
 </div>
 {% elif venda.status.value == "orcamento" %}

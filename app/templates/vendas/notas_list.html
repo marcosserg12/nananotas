@@ -48,7 +48,7 @@
                 {% if nota.chave_acesso and nota.status.value == "processando" %}
                 <form method="post" action="/vendas/{{ nota.venda_id }}/nota/consultar"><button type="submit" class="btn btn-p btn-claro">Conferir na Sefaz</button></form>
                 {% elif nota.chave_acesso %}
-                <div class="flex min-[1341px]:flex-col gap-2 items-stretch justify-end">
+                <div class="flex min-[1061px]:flex-col gap-2 items-stretch justify-end">
                     <a href="/vendas/{{ nota.venda_id }}/nota/danfe" target="_blank" class="btn btn-p btn-claro">Imprimir</a>
                     {% if nota.venda.cliente.email %}
                     <form method="post" action="/vendas/{{ nota.venda_id }}/nota/reenviar-email" data-confirm-mensagem="Reenviar o cupom fiscal por e-mail para {{ nota.venda.cliente.email }}?">

@@ -1,0 +1,45 @@
+{# Chance e faixa de preço de cada produto, no orçamento e na maquininha.
+   Com `marcavel`, cada produto tem uma caixa para entrar ou não. #}
+    <div class="rounded overflow-hidden tabela-scroll" style="border: 1px solid #EDEBE9;">
+    <table class="w-full" id="tabela_gerador_nota">
+        <thead class="bg-slate-100 text-left">
+            <tr>
+                <th>Produto</th>
+                <th>Chance (%)</th>
+                <th>Preço mínimo</th>
+                <th>Preço máximo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for linha in linhas_gerador %}
+            <tr class="border-t">
+                {% if marcavel %}
+                <td><label class="usar"><input type="checkbox" name="produto" value="{{ linha.produto.id }}" data-nome="{{ linha.produto.nome }}" {{ "checked" if (linha.produto.id in marcados if marcados is not none else linha.preco_min) }}>{{ linha.produto.nome }}</label></td>
+                {% else %}
+                <td class="font-medium" data-label="Produto">{{ linha.produto.nome }}</td>
+                {% endif %}
+                <td data-label="Chance (%)">
+                    <label for="chance_{{ linha.produto.id }}" class="sr-only">Chance de {{ linha.produto.nome }} (%)</label>
+                    <input type="text" inputmode="numeric" id="chance_{{ linha.produto.id }}" name="chance_{{ linha.produto.id }}" value="{{ linha.chance }}"
+                           data-campo-chance class="border rounded px-3 py-2 w-full sm:w-24">
+                </td>
+                <td data-label="Preço mínimo">
+                    <label for="min_{{ linha.produto.id }}" class="sr-only">Preço mínimo de {{ linha.produto.nome }}</label>
+                    <input type="text" inputmode="decimal" id="min_{{ linha.produto.id }}" name="min_{{ linha.produto.id }}" value="{{ linha.preco_min }}"
+                           class="border rounded px-3 py-2 w-full sm:w-28">
+                </td>
+                <td data-label="Preço máximo">
+                    <label for="max_{{ linha.produto.id }}" class="sr-only">Preço máximo de {{ linha.produto.nome }}</label>
+                    <input type="text" inputmode="decimal" id="max_{{ linha.produto.id }}" name="max_{{ linha.produto.id }}" value="{{ linha.preco_max }}"
+                           class="border rounded px-3 py-2 w-full sm:w-28">
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="mt-3 mb-3"><span data-total-chance>Total: 0%</span></p>
+    <label class="usar">
+        <input type="checkbox" name="salvar_padrao" value="on">
+        <span>Guardar estes valores como o novo padrão para as próximas vendas</span>
+    </label>

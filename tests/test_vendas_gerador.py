@@ -221,7 +221,7 @@ def _todos_os_campos(cardapio, **por_produto):
 def test_tela_traz_a_tabela_de_ajuste_ja_preenchida_com_o_padrao(authed_client, venda, cardapio):
     pagina = authed_client.get(f"/vendas/{venda.id}")
 
-    assert "Ajustar produtos e preços só desta nota" in pagina.text
+    assert "Mudar produtos, chance e preços" in pagina.text
     refeicao = cardapio["refeicao"]
     assert f'name="chance_{refeicao.id}" value="100"' in pagina.text
     assert f'name="min_{refeicao.id}" value="30,00"' in pagina.text

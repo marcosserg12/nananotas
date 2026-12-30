@@ -3,7 +3,7 @@
 {% block content %}
 <style>
     .tutorial { max-width: 46rem; }
-    .tutorial section { scroll-margin-top: 5rem; margin-bottom: 1.4rem; }
+    .tutorial section { scroll-margin-top: 8rem; margin-bottom: 1.4rem; }
     .tutorial ol { counter-reset: passo; margin: 1rem 0; }
     .tutorial ol > li { counter-increment: passo; position: relative; padding: .1rem 0 1.1rem 3rem; font-size: 1.08rem; line-height: 1.55; }
     .tutorial ol > li::before {
@@ -35,14 +35,23 @@
 <section class="cartao" id="maquininha">
     <h2>Lançar as vendas da maquininha</h2>
     <p class="mt-2">Use quando você tem vários comprovantes. Se tiver mais de uma máquina, faça uma de cada vez: fica mais fácil conferir o total.</p>
+    <div class="nao-imprimir mt-4">
+        <p class="font-bold mb-2">Vídeo de 1 minuto e 40, com som. Aperte no meio para começar.</p>
+        <video controls playsinline preload="none" width="1280" height="840" poster="/static/ajuda/maquininha.jpg"
+               aria-label="Vídeo: como lançar as vendas da maquininha" class="rounded border w-full" style="height: auto; background: #181513;">
+            <source src="/ajuda/maquininha.mp4" type="video/mp4">
+        </video>
+        <p class="mt-3">O mesmo passo a passo, por escrito:</p>
+    </div>
     <ol>
-        <li>No menu, aperte <strong>Maquininha</strong>.</li>
+        <li>No menu, em cima, aperte <strong>Maquininha</strong>.</li>
         <li>Escolha como o cliente pagou, por exemplo <strong>Cartão de Crédito</strong>, e depois o cartão, por exemplo <strong>Mastercard</strong>.</li>
         <li>Digite o valor do primeiro comprovante e aperte <strong>Enter</strong>. Continue digitando os outros valores Mastercard, um por um.</li>
         <li>Quando acabarem os Mastercard, escolha <strong>Visa</strong> e digite os valores Visa. Faça igual com os outros.</li>
         <li>Veja o total na tela. Ele tem que ser <strong>igual ao total da maquininha</strong>. Digitou errado? Aperte <strong>Apagar</strong> ao lado do valor.</li>
-        <li>Deixe marcado <strong>Refeição, no valor cheio</strong>. Se quiser detalhar, escolha <strong>Produtos separados</strong> e deixe marcado só o que vendeu. Aperte <strong>Continuar para conferir</strong>.</li>
-        <li>Confira cada venda. Se algo não estiver certo, aperte <strong>Trocar produtos</strong> ou <strong>Mudar na mão</strong>.</li>
+        <li>O sistema escolhe os produtos pela <strong>chance</strong> de cada um. Para mudar, aperte <strong>Mudar produtos, chance e preços</strong> e desmarque o que não vendeu. Se preferir uma linha só, escolha <strong>Só Refeição, no valor cheio</strong>.</li>
+        <li>Aperte <strong>Continuar para conferir</strong>.</li>
+        <li>Confira cada venda. Se algo não estiver certo, aperte <strong>Sortear de novo</strong> ou <strong>Mudar produtos</strong>.</li>
         <li>Tudo certo? Aperte <strong>Está certo, emitir as notas</strong> e espere aparecer <strong>Pronto!</strong></li>
     </ol>
     <a href="/vendas/maquininha" class="btn btn-primario nao-imprimir">Abrir a maquininha</a>

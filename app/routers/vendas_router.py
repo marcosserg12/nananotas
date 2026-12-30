@@ -13,7 +13,7 @@ from app.models.cliente import Cliente
 from app.models.usuario import Usuario
 from app.models.venda import StatusVenda, Venda, VendaItem
 from app.services import clientes_service, parcelas_service, produtos_service, vendas_service
-from app.templating import templates
+from app.templating import formatar_reais, templates
 
 router = APIRouter(prefix="/vendas")
 
@@ -74,7 +74,8 @@ def _tela_do_orcamento(
             "gerador_sem_faixa": produtos_service.contar_produtos_sem_faixa_do_gerador(db),
             "linhas_gerador": produtos_service.linhas_config_gerador(produtos, digitado),
             "erro": erro,
-            "valor_digitado": valor_digitado,
+            # Venda da maquininha: o valor já é o do comprovante.
+            "valor_digitado": valor_digitado or (formatar_reais(venda.valor_pago) if venda.valor_pago else ""),
             "formatar_quantidade": vendas_service.formatar_quantidade,
         },
         status_code=status_code,

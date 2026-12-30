@@ -64,15 +64,16 @@ def interpretar_lancamentos(formas: list[str], bandeiras: list[str], valores: li
 
 
 def criar_vendas(
-    db: Session, lancamentos: list[Lancamento], produto_ids: set[int], so_refeicao: bool = False
+    db: Session, lancamentos: list[Lancamento], configs: list[dict] | None = None, so_refeicao: bool = False
 ) -> list[Venda]:
     """Cria uma venda pra cada lançamento: com `so_refeicao`, uma "Refeição" no
-    valor cheio; senão, só com os produtos marcados. Monta os itens de TODOS
+    valor cheio; senão, com a mesma regra de chance e faixa de preço do
+    orçamento (`configs`, ou o padrão dos produtos). Monta os itens de TODOS
     antes de gravar: se um valor não fechar, nada é criado."""
     if so_refeicao:
         itens_por_lancamento = _itens_de_refeicao(db, lancamentos)
     else:
-        itens_por_lancamento = _itens_sugeridos(db, lancamentos, produto_ids)
+        itens_por_lancamento = _itens_sugeridos(db, lancamentos, configs)
 
     cliente = clientes_service.garantir_consumidor_final(db)
     vendas = []
@@ -95,8 +96,9 @@ def _itens_de_refeicao(db: Session, lancamentos: list[Lancamento]) -> list[list[
     ]
 
 
-def _itens_sugeridos(db: Session, lancamentos: list[Lancamento], produto_ids: set[int]) -> list[list[ItemGerado]]:
-    configs = _configs_dos_produtos(db, produto_ids)
+def _itens_sugeridos(
+    db: Session, lancamentos: list[Lancamento], configs: list[dict] | None
+) -> list[list[ItemGerado]]:
     itens_por_lancamento = []
     for lancamento in lancamentos:
         try:
@@ -106,8 +108,9 @@ def _itens_sugeridos(db: Session, lancamentos: list[Lancamento], produto_ids: se
     return itens_por_lancamento
 
 
-def _configs_dos_produtos(db: Session, produto_ids: set[int]) -> list[dict]:
-    configs = [
+def configs_dos_produtos(db: Session, produto_ids: set[int]) -> list[dict]:
+    """O padrão salvo (chance e faixa de preço) só dos produtos escolhidos."""
+    return [
         {
             "produto_id": produto.id,
             "chance": produto.gerador_chance,
@@ -117,9 +120,6 @@ def _configs_dos_produtos(db: Session, produto_ids: set[int]) -> list[dict]:
         for produto in produtos_service.listar_candidatos_gerador(db)
         if produto.id in produto_ids
     ]
-    if not configs:
-        raise ValueError("Marque pelo menos um produto que você vendeu")
-    return configs
 
 
 def listar_para_conferir(db: Session) -> list[Venda]:
@@ -131,19 +131,11 @@ def listar_para_conferir(db: Session) -> list[Venda]:
     )
 
 
-def trocar_produtos(db: Session, venda_id: int) -> Venda:
-    """Sugere outra combinação, usando só os produtos que já estavam no lote
-    (ou todos, se a venda é uma "Refeição" no valor cheio)."""
+def trocar_produtos(db: Session, venda_id: int, configs: list[dict] | None = None) -> Venda:
+    """Sorteia outra combinação com a regra usada no lançamento (`configs`) ou,
+    sem ela, com o padrão dos produtos."""
     venda = _obter_do_lote(db, venda_id)
-    ids = {item.produto_id for outra in listar_para_conferir(db) for item in outra.itens}
-    refeicao = produtos_service.produto_refeicao(db)
-    if refeicao is not None and [item.produto_id for item in venda.itens] == [refeicao.id]:
-        ids.discard(refeicao.id)
-    try:
-        configs = _configs_dos_produtos(db, ids)
-        return vendas_service.gerar_itens_por_valor(db, venda.id, venda.valor_pago, configs=configs)
-    except ValueError:
-        return vendas_service.gerar_itens_por_valor(db, venda.id, venda.valor_pago)
+    return vendas_service.gerar_itens_por_valor(db, venda.id, venda.valor_pago, configs=configs)
 
 
 def confere_com_comprovante(venda: Venda) -> bool:

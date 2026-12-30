@@ -20,7 +20,7 @@
 </div>
 {% endif %}
 
-{% if not produtos and not refeicao %}
+{% if not tem_faixa and not refeicao %}
 <div class="aviso aviso-alerta">
     <div><strong>Falta dizer o preço dos produtos.</strong> Preencha o preço mínimo e o máximo de cada um e volte aqui.</div>
     <a href="/produtos/gerador" class="btn btn-claro">Preencher preços</a>
@@ -69,25 +69,30 @@
 <form method="post" action="/vendas/maquininha" id="form_lancar" class="cartao">
     <fieldset>
         <legend class="passo font-display text-2xl" data-passo="4">O que vai escrito nas notas?</legend>
-        {% if refeicao and produtos %}
+        {% if refeicao and tem_faixa %}
         <div class="opcoes mb-4" style="grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));">
-            <label class="opcao"><input type="radio" name="modo" value="refeicao" {{ "checked" if modo == "refeicao" }}><span>{{ refeicao.nome }}, no valor cheio</span></label>
-            <label class="opcao"><input type="radio" name="modo" value="produtos" {{ "checked" if modo == "produtos" }}><span>Produtos separados</span></label>
+            <label class="opcao"><input type="radio" name="modo" value="produtos" {{ "checked" if modo == "produtos" }}><span>O sistema escolhe os produtos</span></label>
+            <label class="opcao"><input type="radio" name="modo" value="refeicao" {{ "checked" if modo == "refeicao" }}><span>Só {{ refeicao.nome }}, no valor cheio</span></label>
         </div>
         {% elif refeicao %}
         <input type="hidden" name="modo" value="refeicao">
         <p>{{ refeicao.nome }}, no valor cheio de cada comprovante.</p>
         {% endif %}
     </fieldset>
+    {% if tem_faixa %}
     <fieldset id="bloco_produtos" {{ "hidden" if modo == "refeicao" }}>
-        <legend class="sr-only">Produtos vendidos no dia</legend>
-        <p class="text-slate-600 mb-3">Desmarque o que não vendeu. O sistema só vai sugerir os produtos marcados.</p>
-        <div class="opcoes" style="grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));">
-            {% for produto in produtos %}
-            <label class="opcao"><input type="checkbox" name="produto" value="{{ produto.id }}" {{ "checked" if marcados is none or produto.id in marcados }}><span>{{ produto.nome }}</span></label>
-            {% endfor %}
-        </div>
+        <legend class="sr-only">Regra dos produtos</legend>
+        <p class="mb-3">Produtos usados: <strong id="resumo_regra"></strong></p>
+        <details class="gerador" {{ "open" if erro and modo == "produtos" else "" }}>
+            <summary class="btn btn-claro">Mudar produtos, chance e preços</summary>
+            <p class="text-slate-600 mt-3 mb-3">
+                Desmarque o que não vendeu. Quanto maior a chance, mais o produto aparece.
+                Cada chance é independente, não precisa somar 100%.
+            </p>
+            {% with marcavel = true %}{% include "vendas/_tabela_gerador.html" %}{% endwith %}
+        </details>
     </fieldset>
+    {% endif %}
     <div id="campos_lancamentos"></div>
     <button type="submit" id="botao_continuar" class="btn btn-ok btn-g w-full mt-5" disabled style="opacity: .5;">Continuar para conferir</button>
 </form>
@@ -199,6 +204,24 @@
     document.querySelectorAll('input[type="radio"][name="modo"]').forEach(function (e) {
         e.addEventListener("change", function () { document.getElementById("bloco_produtos").hidden = marcado("modo") === "refeicao"; });
     });
+
+    var formLancar = document.getElementById("form_lancar");
+    function ajustarRegra() {
+        var usados = [];
+        formLancar.querySelectorAll('input[name="produto"]').forEach(function (caixa) {
+            var campos = caixa.closest("tr").querySelectorAll('input[type="text"]');
+            campos.forEach(function (e) { e.disabled = !caixa.checked; });
+            if (caixa.checked) usados.push(caixa.dataset.nome + " " + (campos[0].value || "100") + "%");
+        });
+        var resumo = document.getElementById("resumo_regra");
+        if (resumo) resumo.textContent = usados.join(", ") || "nenhum, marque pelo menos um";
+    }
+    formLancar.addEventListener("change", ajustarRegra);
+    formLancar.addEventListener("input", ajustarRegra);
+    // Enter num campo da tabela não pode mandar o formulário sem querer.
+    formLancar.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.type === "text") e.preventDefault(); });
+    ajustarRegra();
+    ativarAvisoDeChance(formLancar);
     ajustarBandeira();
     desenhar();
 })();

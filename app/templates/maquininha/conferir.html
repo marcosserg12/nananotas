@@ -6,14 +6,14 @@
 <div class="topo">
     <div>
         <h1>Conferir antes de emitir</h1>
-        <p>Veja se os produtos são os que você vendeu. Se não forem, troque ou mude na mão.</p>
+        <p>Veja se os produtos são os que você vendeu. Se não forem, sorteie de novo ou mude os produtos.</p>
     </div>
     <a href="/vendas/maquininha" class="btn btn-claro">Lançar mais valores</a>
 </div>
 
 {{ ui.aviso_certificado(certificado) }}
 {% if erro %}
-<p class="aviso aviso-erro" role="alert">{{ "Não deu para achar outra combinação para esse valor. Use “Mudar na mão”." if erro == "trocar" else "Não foi possível apagar essa venda." }}</p>
+<p class="aviso aviso-erro" role="alert">{{ "Não deu para achar outra combinação para esse valor. Use “Mudar produtos”." if erro == "trocar" else "Não foi possível apagar essa venda." }}</p>
 {% endif %}
 
 {% if not vendas %}
@@ -44,8 +44,8 @@
             {% endfor %}
         </ul>
         <div class="acoes" data-acoes>
-            <form method="post" action="/vendas/maquininha/{{ venda.id }}/trocar"><button class="btn btn-claro">Trocar produtos</button></form>
-            <a href="/vendas/{{ venda.id }}" class="btn btn-claro">Mudar na mão</a>
+            <form method="post" action="/vendas/maquininha/{{ venda.id }}/trocar"><button class="btn btn-claro">Sortear de novo</button></form>
+            <a href="/vendas/{{ venda.id }}" class="btn btn-claro">Mudar produtos</a>
             <form method="post" action="/vendas/maquininha/{{ venda.id }}/excluir" data-confirm-mensagem="Apagar esta venda de R$ {{ (venda.valor_pago or venda.valor_total)|reais }}?"><button class="btn btn-perigo">Apagar</button></form>
         </div>
         <p data-resultado hidden></p>

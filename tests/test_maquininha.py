@@ -235,3 +235,72 @@ def test_reconhece_o_produto_refeicao_pelo_nome(db_session, nome):
         preco_venda=Decimal("1.00"),
     )
     assert produtos_service.produto_refeicao(db_session) == produto
+
+
+def _regra(produto, chance, minimo, maximo):
+    return {f"chance_{produto.id}": chance, f"min_{produto.id}": minimo, f"max_{produto.id}": maximo}
+
+
+def test_regra_da_porcentagem_vem_marcada_e_preenchida(authed_client, cardapio):
+    tela = authed_client.get("/vendas/maquininha").text
+
+    assert 'name="modo" value="produtos" checked' in tela
+    assert f'name="chance_{cardapio[0].id}" value="80"' in tela
+    assert f'name="min_{cardapio[0].id}" value="15,00"' in tela
+
+
+def test_regra_mudada_na_tela_vale_no_lancamento_e_no_novo_sorteio(authed_client, db_session, cardapio):
+    refeicao, bebida = cardapio
+    dados = _dados(cardapio, [("pix", "", "60,00")] * 3, produtos=[refeicao])
+    authed_client.post("/vendas/maquininha", data=dados | _regra(refeicao, "100", "20,00", "20,00"))
+
+    def itens():
+        db_session.expire_all()
+        vendas = maquininha_service.listar_para_conferir(db_session)
+        return [(i.produto_id, i.preco_unitario) for v in vendas for i in v.itens]
+
+    assert set(itens()) == {(refeicao.id, Decimal("20.00"))}
+    for venda in maquininha_service.listar_para_conferir(db_session):
+        authed_client.post(f"/vendas/maquininha/{venda.id}/trocar")
+    assert set(itens()) == {(refeicao.id, Decimal("20.00"))}
+    assert refeicao.gerador_preco_min == Decimal("15.00")  # o padrão não mudou
+
+
+def test_guardar_como_padrao_so_mexe_nos_produtos_marcados(authed_client, db_session, cardapio):
+    refeicao, bebida = cardapio
+    dados = _dados(cardapio, [("pix", "", "30,00")], produtos=[refeicao]) | _regra(refeicao, "70", "10,00", "40,00")
+    authed_client.post("/vendas/maquininha", data=dados | {"salvar_padrao": "on"})
+
+    db_session.expire_all()
+    assert (refeicao.gerador_chance, refeicao.gerador_preco_min) == (70, Decimal("10.00"))
+    assert (bebida.gerador_chance, bebida.gerador_preco_min) == (80, Decimal("5.00"))
+
+
+@pytest.mark.parametrize("campos", [("80", "", ""), ("150", "10,00", "20,00"), ("abc", "10,00", "20,00"), ("80", "30,00", "10,00")])
+def test_regra_invalida_avisa_e_nao_perde_o_que_foi_digitado(authed_client, db_session, cardapio, campos):
+    dados = _dados(cardapio, [("pix", "", "30,00")], produtos=[cardapio[0]]) | _regra(cardapio[0], *campos)
+    resposta = authed_client.post("/vendas/maquininha", data=dados)
+
+    assert resposta.status_code == 400
+    assert "Refeição:" in resposta.text
+    assert f'name="chance_{cardapio[0].id}" value="{campos[0]}"' in resposta.text
+    assert db_session.query(Venda).count() == 0
+
+
+def test_tela_de_mudar_produtos_ja_vem_com_o_valor_do_comprovante(authed_client, db_session, cardapio):
+    (venda,) = _lancar(authed_client, db_session, cardapio, ("pix", "", "30,00"))
+
+    assert 'name="valor_total" value="30,00"' in authed_client.get(f"/vendas/{venda.id}").text
+
+
+def test_regra_enorme_nao_estoura_o_cookie_nem_derruba_o_login(authed_client, db_session, cardapio):
+    produtos = [
+        produtos_service.criar_produto(
+            db_session, codigo_interno=f"x{n}", nome=f"Produto {n}", categoria_nome="Diversos", ncm="21069090",
+            unidade="UN", preco_venda=Decimal("1.00"), gerador_preco_min=Decimal("10.00"), gerador_preco_max=Decimal("30.00"),
+        )
+        for n in range(120)
+    ]
+    authed_client.post("/vendas/maquininha", data=_dados(produtos, [("pix", "", "30,00")]))
+
+    assert authed_client.get("/vendas/maquininha/conferir", follow_redirects=False).status_code == 200
