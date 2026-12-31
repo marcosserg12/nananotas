@@ -23,26 +23,47 @@
 </div>
 
 <nav class="atalhos nao-imprimir" aria-label="Assuntos">
-    <a class="atalho" href="#maquininha"><strong>Lançar a maquininha</strong></a>
-    <a class="atalho" href="#venda"><strong>Fazer uma venda só</strong></a>
-    <a class="atalho" href="#imprimir"><strong>Imprimir ou cancelar nota</strong></a>
-    <a class="atalho" href="#erro"><strong>A nota deu erro</strong></a>
-    <a class="atalho" href="#produtos"><strong>Mudar preço de produto</strong></a>
-    <a class="atalho" href="#certificado"><strong>Trocar o certificado</strong></a>
+    <a class="atalho" href="#inicio"><strong>Conhecer o sistema</strong>Comece por aqui</a>
+    <a class="atalho" href="#maquininha"><strong>Lançar a maquininha</strong>Vários comprovantes de uma vez</a>
+    <a class="atalho" href="#venda"><strong>Fazer uma venda só</strong>Nota para um cliente</a>
+    <a class="atalho" href="#orcamentos"><strong>Vendas sem nota</strong>O que fica em Orçamentos</a>
+    <a class="atalho" href="#imprimir"><strong>Imprimir uma nota</strong>Achar e imprimir de novo</a>
+    <a class="atalho" href="#cancelar"><strong>Cancelar uma nota</strong>Quando saiu errada</a>
+    <a class="atalho" href="#erro"><strong>A nota deu erro</strong>O que fazer</a>
+    <a class="atalho" href="#produtos"><strong>Produtos e preços</strong>Mudar preço, cadastrar, desativar</a>
+    <a class="atalho" href="#clientes"><strong>Clientes</strong>Nota no nome da pessoa</a>
+    <a class="atalho" href="#certificado"><strong>Trocar o certificado</strong>Quando estiver vencendo</a>
 </nav>
 
+{% macro video(nome, titulo) %}
+<div class="nao-imprimir mt-4 mb-4">
+    <video controls playsinline preload="none" width="1280" height="840" poster="/static/ajuda/{{ nome }}.jpg"
+           aria-label="Vídeo: {{ titulo }}" class="rounded border w-full" style="height: auto; background: #181513;">
+        <source src="/ajuda/{{ nome }}.mp4" type="video/mp4">
+    </video>
+    <p class="mt-2 text-slate-600">Vídeo de {{ videos[nome] }}, com som. O mesmo passo a passo está escrito abaixo.</p>
+</div>
+{% endmacro %}
+
 <div class="tutorial">
+<section class="cartao" id="inicio">
+    <h2>Conhecer o sistema</h2>
+    {{ video("inicio", "conhecer o sistema") }}
+    <ol>
+        <li>A tela de <strong>Início</strong> mostra quanto você vendeu hoje. Quando algo precisa de atenção, aparece um aviso em cima.</li>
+        <li><strong>Maquininha</strong>: lançar vários comprovantes de uma vez.</li>
+        <li><strong>Orçamentos</strong>: vendas que ainda estão sem nota.</li>
+        <li><strong>Notas Fiscais</strong>: notas que já saíram, para imprimir ou cancelar.</li>
+        <li><strong>Produtos</strong>: mudar os preços. <strong>Clientes</strong>: quem quer a nota no nome.</li>
+        <li><strong>Configurações</strong>: trocar o certificado digital.</li>
+        <li><strong>Nova Venda</strong>: fazer uma venda só.</li>
+    </ol>
+</section>
+
 <section class="cartao" id="maquininha">
     <h2>Lançar as vendas da maquininha</h2>
     <p class="mt-2">Use quando você tem vários comprovantes. Se tiver mais de uma máquina, faça uma de cada vez: fica mais fácil conferir o total.</p>
-    <div class="nao-imprimir mt-4">
-        <p class="font-bold mb-2">Vídeo de 1 minuto e 40, com som. Aperte no meio para começar.</p>
-        <video controls playsinline preload="none" width="1280" height="840" poster="/static/ajuda/maquininha.jpg"
-               aria-label="Vídeo: como lançar as vendas da maquininha" class="rounded border w-full" style="height: auto; background: #181513;">
-            <source src="/ajuda/maquininha.mp4" type="video/mp4">
-        </video>
-        <p class="mt-3">O mesmo passo a passo, por escrito:</p>
-    </div>
+    {{ video("maquininha", "como lançar as vendas da maquininha") }}
     <ol>
         <li>No menu, em cima, aperte <strong>Maquininha</strong>.</li>
         <li>Escolha como o cliente pagou, por exemplo <strong>Cartão de Crédito</strong>, e depois o cartão, por exemplo <strong>Mastercard</strong>.</li>
@@ -59,6 +80,7 @@
 
 <section class="cartao" id="venda">
     <h2>Fazer uma venda só</h2>
+    {{ video("venda", "como fazer uma venda só") }}
     <ol>
         <li>Aperte <strong>Nova Venda</strong>.</li>
         <li>Se o cliente não pediu nota no nome dele, não mexa em nada e aperte <strong>Iniciar venda</strong>.</li>
@@ -68,17 +90,46 @@
     </ol>
 </section>
 
+<section class="cartao" id="orcamentos">
+    <h2>Vendas sem nota (Orçamentos)</h2>
+    {{ video("orcamentos", "o que fazer com as vendas sem nota") }}
+    <ol>
+        <li>No menu, aperte <strong>Orçamentos</strong>. Ali ficam as vendas que ainda não têm nota.</li>
+        <li><span class="selo selo-neutro">Em edição</span> quer dizer que a venda não foi terminada. Aperte <strong>Continuar</strong>.</li>
+        <li><span class="selo selo-alerta">Pago, falta a nota</span> quer dizer que o cliente pagou, mas a nota não saiu. Aperte <strong>Emitir nota</strong> e depois <strong>Gerar Cupom Fiscal</strong>.</li>
+        <li>Lançou errado e ainda não tem nota? Aperte <strong>Excluir</strong>.</li>
+    </ol>
+</section>
+
 <section class="cartao" id="imprimir">
-    <h2>Imprimir ou cancelar uma nota</h2>
+    <h2>Imprimir uma nota</h2>
+    {{ video("imprimir", "como imprimir uma nota") }}
+    <ol>
+        <li>No menu, aperte <strong>Notas Fiscais</strong>. As mais novas ficam em cima.</li>
+        <li>Para achar uma nota antiga, escolha a data ou digite o nome do cliente e aperte <strong>Filtrar</strong>.</li>
+        <li>Na linha da nota, aperte <strong>Imprimir</strong>. O cupom abre em outra página.</li>
+        <li>Se o cliente tem e-mail no cadastro, o botão <strong>E-mail</strong> manda o cupom para ele.</li>
+    </ol>
+</section>
+
+<section class="cartao" id="cancelar">
+    <h2>Cancelar uma nota</h2>
+    <p class="aviso aviso-alerta mt-3" style="margin-bottom: 0;">Cancele logo. A Sefaz só aceita por pouco tempo depois da emissão, em geral 30 minutos.</p>
+    {{ video("cancelar", "como cancelar uma nota") }}
     <ol>
         <li>No menu, aperte <strong>Notas Fiscais</strong>.</li>
-        <li>Para imprimir, aperte <strong>Imprimir</strong> na linha da nota.</li>
-        <li>Para cancelar, aperte o número do orçamento, depois <strong>Cancelar esta nota fiscal</strong>. Faça isso logo: a Sefaz só aceita por pouco tempo depois da emissão.</li>
+        <li>Ache a nota e aperte o <strong>número do orçamento</strong>, no começo da linha.</li>
+        <li>Confira se é a nota certa e aperte <strong>Cancelar esta nota fiscal</strong>.</li>
+        <li>O motivo já vem escrito. Aperte <strong>Cancelar nota</strong>.</li>
+        <li>O sistema pergunta se você tem certeza. Aperte <strong>Sim, tenho certeza</strong>. Não dá para voltar atrás.</li>
+        <li>Quando aparecer <span class="selo selo-neutro">Cancelada</span>, a nota não vale mais. Se o cliente ainda precisa da nota, faça uma <strong>Nova Venda</strong>.</li>
+        <li>Se der erro porque o prazo acabou, fale com o contador.</li>
     </ol>
 </section>
 
 <section class="cartao" id="erro">
     <h2>A nota deu erro</h2>
+    {{ video("erro", "o que fazer quando a nota dá erro") }}
     <ol>
         <li>Leia o aviso em vermelho. Ele diz o que aconteceu.</li>
         <li>Se falar em <strong>certificado</strong>, veja abaixo como trocar.</li>
@@ -89,17 +140,34 @@
 </section>
 
 <section class="cartao" id="produtos">
-    <h2>Mudar o preço de um produto</h2>
+    <h2>Produtos e preços</h2>
+    {{ video("produtos", "como mudar os preços e cadastrar produtos") }}
     <ol>
         <li>No menu, aperte <strong>Produtos</strong>.</li>
-        <li>Para mudar os preços que o sistema usa nas sugestões, aperte <strong>Gerador de valor</strong> e acerte o mínimo e o máximo.</li>
+        <li>Para mudar os preços que o sistema usa, aperte <strong>Gerador de valor</strong> e acerte o mínimo e o máximo. A <strong>chance</strong> diz quanto o produto aparece.</li>
         <li>Aperte <strong>Salvar configuração</strong>.</li>
+        <li>Parou de vender? Em Produtos, aperte <strong>Desativar</strong>.</li>
+        <li>Produto novo? Aperte <strong>Novo produto</strong>, preencha e aperte <strong>Salvar</strong>. O NCM é um número que o contador informa. Depois coloque o preço mínimo e o máximo dele no Gerador de valor.</li>
+    </ol>
+</section>
+
+<section class="cartao" id="clientes">
+    <h2>Clientes</h2>
+    <p class="mt-2">Só precisa cadastrar quando o cliente pede a nota no nome dele.</p>
+    {{ video("clientes", "como cadastrar um cliente") }}
+    <ol>
+        <li>No menu, aperte <strong>Clientes</strong> e depois <strong>Novo cliente</strong>.</li>
+        <li>Digite o nome e o CPF. Se for empresa, digite o CNPJ e aperte <strong>Buscar CNPJ</strong>.</li>
+        <li>Se tiver e-mail, preencha: o cupom vai para ele quando a nota sair.</li>
+        <li>Aperte <strong>Salvar</strong>.</li>
+        <li>Na hora da venda, aperte <strong>Nova Venda</strong>, digite o nome dele e escolha na lista.</li>
     </ol>
 </section>
 
 <section class="cartao" id="certificado">
     <h2>Trocar o certificado digital</h2>
     <p class="mt-2">O certificado vale por um tempo. O sistema avisa na tela de início 30 dias antes de vencer.</p>
+    {{ video("certificado", "como trocar o certificado") }}
     <ol>
         <li>Renove com a empresa do certificado. Ela entrega um arquivo que termina em <strong>.pfx</strong> ou <strong>.p12</strong> e uma senha.</li>
         <li>No menu, aperte <strong>Configurações</strong>.</li>
@@ -108,4 +176,12 @@
     </ol>
 </section>
 </div>
+<script>
+    // Começou um vídeo, para o outro: dois sons juntos confundem.
+    document.querySelectorAll("video").forEach(function (video) {
+        video.addEventListener("play", function () {
+            document.querySelectorAll("video").forEach(function (outro) { if (outro !== video) outro.pause(); });
+        });
+    });
+</script>
 {% endblock %}

@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.auth import get_current_user
@@ -13,17 +13,33 @@ router = APIRouter(prefix="/ajuda")
 
 @router.get("", response_class=HTMLResponse)
 def ajuda(request: Request, usuario: Usuario = Depends(get_current_user)):
-    return templates.TemplateResponse("ajuda.html", {"request": request})
+    return templates.TemplateResponse("ajuda.html", {"request": request, "videos": _VIDEOS})
 
 
-_VIDEO = Path(__file__).parent.parent / "static" / "ajuda" / "maquininha.mp4"
+_PASTA_DOS_VIDEOS = Path(__file__).parent.parent / "static" / "ajuda"
+
+# Nome do arquivo e duração, na ordem em que aparecem na Ajuda.
+_VIDEOS = {
+    "inicio": "52 segundos",
+    "maquininha": "1 minuto e 40",
+    "venda": "1 minuto",
+    "orcamentos": "44 segundos",
+    "imprimir": "40 segundos",
+    "cancelar": "1 minuto e 7",
+    "erro": "1 minuto e 8",
+    "produtos": "1 minuto e 8",
+    "clientes": "49 segundos",
+    "certificado": "56 segundos",
+}
 
 
-@router.get("/maquininha.mp4")
-def video_da_maquininha(request: Request, usuario: Usuario = Depends(get_current_user)):
+@router.get("/{nome}.mp4")
+def video(nome: str, request: Request, usuario: Usuario = Depends(get_current_user)):
     """O `StaticFiles` desta versão não atende pedidos de um pedaço do arquivo
     (cabeçalho Range): sem isso o iPhone não toca o vídeo e não dá pra avançar."""
-    conteudo = _VIDEO.read_bytes()
+    if nome not in _VIDEOS:
+        raise HTTPException(status_code=404, detail="Vídeo não encontrado")
+    conteudo = (_PASTA_DOS_VIDEOS / f"{nome}.mp4").read_bytes()
     cabecalhos = {"Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600"}
     pedido = re.fullmatch(r"bytes=(\d*)-(\d*)", request.headers.get("range", ""))
     if not pedido or pedido.group(0) == "bytes=-":

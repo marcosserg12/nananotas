@@ -170,7 +170,7 @@
 
 {% if nota.status.value == "autorizada" %}
 <details class="mt-4">
-    <summary class="cursor-pointer text-red-700 underline">Cancelar esta nota fiscal</summary>
+    <summary class="btn btn-perigo">Cancelar esta nota fiscal</summary>
     <form method="post" action="/vendas/{{ venda.id }}/nota/cancelar" class="mt-2 max-w-xl space-y-2"
           data-confirm-mensagem="Cancelar esta nota fiscal? Isso avisa a Sefaz e não pode ser desfeito. Só funciona dentro do prazo que a Sefaz permite.">
         <label for="motivo_cancelamento">Motivo do cancelamento (mínimo 15 letras)</label>

@@ -447,8 +447,8 @@
         .modal-confirmar-btn-confirmar:hover { filter: brightness(1.1); box-shadow: 0 8px 20px -8px rgba(24, 21, 19, .4); }
 
         /* Tabela do gerador (chance e preço de cada produto). */
-        .gerador summary { list-style: none; }
-        .gerador summary::-webkit-details-marker { display: none; }
+        summary.btn { list-style: none; }
+        summary.btn::-webkit-details-marker { display: none; }
         .cartao .gerador label.usar { display: flex; align-items: center; gap: .7rem; margin: 0; font-size: 1.02rem; cursor: pointer; text-align: left; }
         .gerador .usar input { width: 1.6rem; height: 1.6rem; flex: none; accent-color: #C8102E; }
         .gerador input:disabled { background: #EDEBE9; color: #6B6461; }
@@ -495,11 +495,11 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6h6v4H9zM9 14h.01M12 14h.01M15 14h.01M9 17.5h.01M12 17.5h.01M15 17.5h.01"/></svg>
                 Maquininha
             </a>
-            <a href="/vendas/orcamentos" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/') and not caminho.startswith(('/vendas/notas', '/vendas/maquininha', '/vendas/nova')) else '' }}">
+            <a href="/vendas/orcamentos" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/') and '/nota' not in caminho and not caminho.startswith(('/vendas/maquininha', '/vendas/nova')) else '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v2h6V3M8 9h8M8 13h8M8 17h5"/></svg>
                 Orçamentos
             </a>
-            <a href="/vendas/notas" class="nav-link {{ 'ativo' if caminho.startswith('/vendas/notas') else '' }}">
+            <a href="/vendas/notas" class="nav-link {{ 'ativo' if '/nota' in caminho else '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg>
                 Notas Fiscais
             </a>
@@ -557,7 +557,7 @@
             <h2 id="modal_confirmar_titulo" class="modal-confirmar-titulo">Tem certeza?</h2>
             <p id="modal_confirmar_texto" class="modal-confirmar-texto"></p>
             <div class="modal-confirmar-botoes">
-                <button type="button" id="modal_confirmar_cancelar" class="modal-confirmar-btn modal-confirmar-btn-cancelar">Cancelar</button>
+                <button type="button" id="modal_confirmar_cancelar" class="modal-confirmar-btn modal-confirmar-btn-cancelar">Não, voltar</button>
                 <button type="button" id="modal_confirmar_confirmar" class="modal-confirmar-btn modal-confirmar-btn-confirmar">Sim, tenho certeza</button>
             </div>
         </div>

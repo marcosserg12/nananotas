@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -31,3 +33,16 @@ def test_video_da_ajuda_abre_e_deixa_avancar(authed_client):
     }.items():
         pedaco = authed_client.get(url, headers={"Range": pedido})
         assert (pedaco.status_code, pedaco.content) == esperado, pedido
+
+
+def test_cada_assunto_da_ajuda_tem_seu_video(authed_client):
+    pagina = authed_client.get("/ajuda").text
+    nomes = re.findall(r'src="/ajuda/(\w+)\.mp4"', pagina)
+
+    assert len(nomes) == len(set(nomes)) == 10
+    assert re.findall(r'class="atalho" href="#(\w+)"', pagina) == nomes
+    for nome in nomes:
+        assert f'id="{nome}"' in pagina
+        assert authed_client.get(f"/ajuda/{nome}.mp4").status_code == 200
+        assert authed_client.get(f"/static/ajuda/{nome}.jpg").status_code == 200
+    assert authed_client.get("/ajuda/outro.mp4").status_code == 404
